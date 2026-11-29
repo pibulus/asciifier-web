@@ -1,5 +1,7 @@
 # ASCIIFIER Web
 
+![ASCIIFIER Web image and text to ASCII studio](screenshots/hero.png)
+
 ASCIIFIER is a Deno/Fresh web app for turning images and text into ASCII art. It
 has three main modes:
 
