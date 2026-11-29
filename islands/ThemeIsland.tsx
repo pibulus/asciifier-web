@@ -114,12 +114,12 @@ export default function ThemeIsland() {
         onMouseEnter={() => sounds.hover()}
         aria-label="Open theme picker"
         class="group relative px-4 py-2 rounded-lg font-mono text-xs font-bold shadow-brutal hover:shadow-brutal-lg hover:animate-pop transition-all active:scale-95"
-        style="background-color: var(--color-accent, #FF69B4); color: var(--color-base, #FAF9F6); border: 2px solid var(--color-border, #0A0A0A)"
+        style="background-color: var(--color-accent, #FF69B4); color: #1E1714; border: 2px solid var(--color-border, #0A0A0A)"
         title="Change theme"
       >
-        <span class="mr-2">🎨</span>
+        <span class="mr-2" aria-hidden="true">🎨</span>
         {currentTheme.name.split(" ")[0]}
-        <span class="ml-2 opacity-60 text-xs">↓</span>
+        <span class="ml-2 opacity-75 text-xs" aria-hidden="true">↓</span>
       </button>
 
       {/* Theme Picker Dropdown */}

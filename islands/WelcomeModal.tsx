@@ -111,14 +111,14 @@ export function WelcomeModal() {
             style="background-color: var(--color-base, #FAF9F6); border-color: var(--color-border, #0A0A0A)"
           >
             {/* Headline */}
-            <h1
+            <h2
               id="welcome-modal-title"
               class="text-xl sm:text-3xl md:text-4xl font-extrabold text-center leading-tight tracking-tight px-1 sm:px-2"
               style="color: var(--color-text, #0A0A0A)"
             >
               Turn anything into <br />
               glorious text art
-            </h1>
+            </h2>
 
             {/* Features */}
             <div class="space-y-2 sm:space-y-4">
@@ -126,21 +126,21 @@ export function WelcomeModal() {
                 class="text-xs sm:text-base md:text-lg font-medium leading-snug sm:leading-relaxed"
                 style="color: var(--color-text, #0A0A0A)"
               >
-                🎨 <strong>Type anything or drop an image</strong>{" "}
+                <span aria-hidden="true">🎨</span>{" "}<strong>Type anything or drop an image</strong>{" "}
                 — Watch it transform into glorious ASCII.
               </p>
               <p
                 class="text-xs sm:text-base md:text-lg font-medium leading-snug sm:leading-relaxed"
                 style="color: var(--color-text, #0A0A0A)"
               >
-                🌈 <strong>Add effects and export to share</strong>{" "}
+                <span aria-hidden="true">🌈</span>{" "}<strong>Add effects and export to share</strong>{" "}
                 — Rainbow fire, vaporwave vibes, instant download.
               </p>
               <p
                 class="text-xs sm:text-base md:text-lg font-medium leading-snug sm:leading-relaxed"
                 style="color: var(--color-text, #0A0A0A)"
               >
-                📚 <strong>Gallery full of classics</strong>{" "}
+                <span aria-hidden="true">📚</span>{" "}<strong>Gallery full of classics</strong>{" "}
                 — Dragons, Homer Simpson, Escher stairs. Copy and go.
               </p>
             </div>
@@ -150,7 +150,7 @@ export function WelcomeModal() {
               type="button"
               onClick={markWelcomeSeen}
               class="w-full px-4 sm:px-6 py-3 sm:py-4 border-3 rounded-xl font-mono font-bold text-sm sm:text-lg transition-all hover:scale-105 shadow-brutal-sm active:scale-[0.98]"
-              style="background: linear-gradient(135deg, #FF69B4 0%, #FFB6C1 100%); color: var(--color-base, #FAF9F6); border-color: var(--color-border, #0A0A0A)"
+              style="background: linear-gradient(135deg, #FF69B4 0%, #FFB6C1 100%); color: #1E1714; border-color: var(--color-border, #0A0A0A)"
               aria-label="Close welcome message and start using ASCIIFIER"
             >
               Start creating
@@ -159,7 +159,7 @@ export function WelcomeModal() {
             {/* Tagline */}
             <p
               class="text-xs sm:text-base md:text-lg font-bold text-center pt-0 sm:pt-2"
-              style="color: var(--color-accent, #FF69B4)"
+              style="color: #B81D5C"
             >
               Quick. Free. Nostalgic.
             </p>

@@ -93,7 +93,7 @@ export default function Home() {
       </header>
 
       {/* Main Content */}
-      <main class="flex-1 w-full px-4 py-6 md:py-8 flex items-center justify-center overflow-auto">
+      <main id="main-content" class="flex-1 w-full px-4 py-6 md:py-8 flex items-center justify-center overflow-auto">
         <div class="max-w-5xl w-full">
           <TabsIsland activeTab={activeTab} />
         </div>

@@ -117,6 +117,12 @@ export default function App({ Component }: PageProps) {
         <script dangerouslySetInnerHTML={{ __html: analyticsEnvScript }} />
       </head>
       <body>
+        <a
+          href="#main-content"
+          class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[10001] focus:rounded-xl focus:bg-[#1e1714] focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-[#fffef7]"
+        >
+          Skip to content
+        </a>
         {/* Real grain texture using noise image */}
         <div
           id="grain-layer"
