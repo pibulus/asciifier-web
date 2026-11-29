@@ -4,6 +4,7 @@
 
 import * as $_404 from "./routes/_404.tsx";
 import * as $_app from "./routes/_app.tsx";
+import * as $_middleware from "./routes/_middleware.ts";
 import * as $api_enhanced_figlet from "./routes/api/enhanced-figlet.ts";
 import * as $api_random_ascii_art from "./routes/api/random-ascii-art.ts";
 import * as $index from "./routes/index.tsx";
@@ -27,6 +28,7 @@ const manifest = {
   routes: {
     "./routes/_404.tsx": $_404,
     "./routes/_app.tsx": $_app,
+    "./routes/_middleware.ts": $_middleware,
     "./routes/api/enhanced-figlet.ts": $api_enhanced_figlet,
     "./routes/api/random-ascii-art.ts": $api_random_ascii_art,
     "./routes/index.tsx": $index,

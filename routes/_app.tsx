@@ -37,7 +37,7 @@ export default function App({ Component }: PageProps) {
         <script
           defer
           src="https://hits.madebypablo.app/beacon.js"
-          data-site="asciifier.pibulus.deno.net"
+          data-site="asciifier.app"
         >
         </script>
         <meta
@@ -68,7 +68,7 @@ export default function App({ Component }: PageProps) {
           content="Convert images and text into ASCII art with color effects, museum samples, and clean exports."
         />
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://asciifier.app" />
+        <meta property="og:url" content="https://asciifier.app/" />
         <meta
           property="og:image"
           content="https://asciifier.app/og-card.png"

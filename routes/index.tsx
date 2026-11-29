@@ -1,3 +1,5 @@
+// deno-lint-ignore-file react-no-danger
+import { Head } from "$fresh/runtime.ts";
 import { useSignal } from "@preact/signals";
 import TabSwitcher from "../islands/TabSwitcher.tsx";
 import TabsIsland from "../islands/TabsIsland.tsx";
@@ -8,14 +10,43 @@ import { WelcomeModal } from "../islands/WelcomeModal.tsx";
 import WelcomeChecker from "../islands/WelcomeChecker.tsx";
 import { HistoryLink, HistoryModal } from "../islands/HistoryModal.tsx";
 
+const WEB_APP_JSON_LD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "ASCIIFIER",
+  url: "https://asciifier.app/",
+  description:
+    "Convert images and text into ASCII art with color effects, museum samples, and copy or download exports.",
+  applicationCategory: "MultimediaApplication",
+  operatingSystem: "Any",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
+  },
+  creator: {
+    "@type": "Person",
+    name: "Pablo Alvarado",
+    url: "https://pibul.us",
+  },
+}).replaceAll("<", "\\u003c");
+
 export default function Home() {
   const activeTab = useSignal("image");
 
   return (
-    <div
-      class="min-h-[100dvh] flex flex-col"
-      style="background: var(--color-base-gradient, var(--color-base, #FAF9F6))"
-    >
+    <>
+      <Head>
+        <link rel="canonical" href="https://asciifier.app/" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: WEB_APP_JSON_LD }}
+        />
+      </Head>
+      <div
+        class="min-h-[100dvh] flex flex-col"
+        style="background: var(--color-base-gradient, var(--color-base, #FAF9F6))"
+      >
       {/* Check if first visit and show welcome */}
       <WelcomeChecker />
 
@@ -82,5 +113,6 @@ export default function Home() {
         </div>
       </footer>
     </div>
+    </>
   );
 }

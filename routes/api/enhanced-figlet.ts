@@ -88,13 +88,114 @@ const VALID_BORDERS = new Set([
   "round",
 ]);
 
+const MAX_BODY_BYTES = 16_384; // 16 KB
+const MAX_TEXT_LENGTH = 200;
+const RATE_LIMIT_MAX = 30;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const rateBuckets = new Map<string, { start: number; count: number }>();
+
+function getClientIp(req: Request, ctx: FreshContext): string {
+  const cfIp = req.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
+  const xff = req.headers.get("x-forwarded-for") || "";
+  const last = xff.split(",").pop()?.trim();
+  if (last) return last;
+  const addr = ctx.remoteAddr as { hostname?: string } | undefined;
+  return addr?.hostname || "unknown";
+}
+
+function isAllowedOrigin(req: Request): boolean {
+  const origin = (req.headers.get("origin") || "").replace(/\/$/, "");
+  if (!origin) return false;
+  if (origin === "https://asciifier.app") return true;
+  const rawHost = (req.headers.get("x-forwarded-host") ||
+    req.headers.get("host") ||
+    "").split(",")[0].trim().toLowerCase();
+  const hostNoPort = rawHost.replace(/:\d+$/, "");
+  if (
+    (hostNoPort === "localhost" || hostNoPort === "127.0.0.1") &&
+    /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(origin)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function enforceRateLimit(req: Request, ctx: FreshContext): Response | null {
+  const now = Date.now();
+  const key = getClientIp(req, ctx);
+  let entry = rateBuckets.get(key);
+  if (!entry || now - entry.start > RATE_LIMIT_WINDOW_MS) {
+    entry = { start: now, count: 0 };
+  }
+  entry.count += 1;
+  rateBuckets.set(key, entry);
+
+  if (rateBuckets.size > 5000) {
+    for (const [k, v] of rateBuckets) {
+      if (now - v.start > RATE_LIMIT_WINDOW_MS) rateBuckets.delete(k);
+    }
+  }
+
+  if (entry.count > RATE_LIMIT_MAX) {
+    const retryAfter = Math.max(
+      1,
+      Math.ceil((RATE_LIMIT_WINDOW_MS - (now - entry.start)) / 1000),
+    );
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: "Rate limit exceeded. Try again shortly.",
+      }),
+      {
+        status: 429,
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+          "Retry-After": String(retryAfter),
+        },
+      },
+    );
+  }
+  return null;
+}
+
 export const handler = async (
   req: Request,
-  _ctx: FreshContext,
+  ctx: FreshContext,
 ): Promise<Response> => {
   // Only allow POST requests
   if (req.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
+  }
+
+  // Enforce same-origin
+  if (!isAllowedOrigin(req)) {
+    return jsonResponse({ success: false, error: "Forbidden origin" }, 403);
+  }
+
+  // Per-IP rate limit (30/min)
+  const limited = enforceRateLimit(req, ctx);
+  if (limited) return limited;
+
+  // Pre-parse Content-Length cap (16 KB)
+  const contentLengthHeader = req.headers.get("content-length");
+  if (contentLengthHeader !== null) {
+    const contentLength = Number(contentLengthHeader);
+    if (!Number.isFinite(contentLength) || contentLength > MAX_BODY_BYTES) {
+      return jsonResponse({ success: false, error: "Payload too large" }, 413);
+    }
+  }
+
+  let parsedBody: AsciiArtRequest;
+  try {
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).length > MAX_BODY_BYTES) {
+      return jsonResponse({ success: false, error: "Payload too large" }, 413);
+    }
+    parsedBody = JSON.parse(rawBody) as AsciiArtRequest;
+  } catch {
+    return jsonResponse({ success: false, error: "Invalid JSON payload" }, 400);
   }
 
   try {
@@ -104,7 +205,7 @@ export const handler = async (
       color = "#00FF41",
       borderStyle,
       effect = "none",
-    } = await req.json() as AsciiArtRequest;
+    } = parsedBody;
     const safeEffect = VALID_EFFECTS.has(effect) ? effect : "none";
     const safeBorderStyle = borderStyle && VALID_BORDERS.has(borderStyle)
       ? borderStyle
@@ -115,6 +216,16 @@ export const handler = async (
     if (!text || typeof text !== "string") {
       return jsonResponse(
         { success: false, error: "Invalid text input" },
+        400,
+      );
+    }
+
+    if (text.length > MAX_TEXT_LENGTH) {
+      return jsonResponse(
+        {
+          success: false,
+          error: `Text must be ${MAX_TEXT_LENGTH} characters or fewer`,
+        },
         400,
       );
     }
