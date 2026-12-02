@@ -12,3 +12,11 @@ node_modules/
 
 # Local launch metadata
 .launch-hints.yaml
+
+# Local agent & ops notes (untracked on GitHub)
+.claude
+AGENTS.md
+CLAUDE.md
+GLOSSARY.md
+MEMORY_AUDIT.md
+TINKER.md
