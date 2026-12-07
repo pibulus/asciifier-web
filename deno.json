@@ -12,6 +12,11 @@
     "update": "deno run -A -r https://fresh.deno.dev/update .",
     "css": "deno run -A npm:tailwindcss@3.4.1 -c tailwind.config.ts -i static/styles.src.css -o static/styles.css --minify"
   },
+  "fmt": {
+    "exclude": [
+      "static/styles.css"
+    ]
+  },
   "lint": {
     "rules": {
       "tags": [

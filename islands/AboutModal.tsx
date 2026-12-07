@@ -103,7 +103,7 @@ export function AboutModal() {
 
           {/* Content - Scrollable */}
           <div
-            class="p-4 sm:p-8 border-4 rounded-b-2xl sm:rounded-b-3xl shadow-brutal-xl space-y-4 sm:space-y-6 overflow-y-auto"
+            class="p-4 sm:p-8 border-4 rounded-b-2xl sm:rounded-b-3xl shadow-brutal-xl space-y-4 sm:space-y-6 overflow-y-auto house-scrollbar"
             style="background-color: var(--color-base, #FAF9F6); border-color: var(--color-border, #0A0A0A); max-height: calc(90vh - 140px);"
           >
             {/* Story */}

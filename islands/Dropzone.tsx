@@ -9,6 +9,13 @@ import { sounds } from "../utils/sounds.ts";
 import { easterEggs } from "../utils/easter-eggs.ts";
 import { analytics } from "../utils/analytics.ts";
 import { showToast } from "../components/Toast.tsx";
+import {
+  detectCameraEnvironment,
+  formatCameraError,
+  getCameraPreflightError,
+  requestCameraStream,
+  waitForVideoReady,
+} from "../utils/camera.ts";
 import { MagicDropdown } from "../components/MagicDropdown.tsx";
 import { TerminalDisplay } from "../components/TerminalDisplay.tsx";
 
@@ -89,9 +96,11 @@ export default function Dropzone() {
   const invertBrightness = useSignal(false);
 
   const [isLiveCamera, setIsLiveCamera] = useState(false);
+  const [isStartingCamera, setIsStartingCamera] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const animationFrameIdRef = useRef<number | null>(null);
+  const lastCameraFrameAtRef = useRef<number>(0);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -118,9 +127,14 @@ export default function Dropzone() {
       }
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
       }
       if (animationFrameIdRef.current) {
         cancelAnimationFrame(animationFrameIdRef.current);
+        animationFrameIdRef.current = null;
       }
     };
   }, []);
@@ -297,36 +311,112 @@ export default function Dropzone() {
     }
   };
 
-  const startCamera = async () => {
-    sounds.click();
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: 640, height: 480, facingMode: "user" },
+  const stopCameraStream = () => {
+    if (animationFrameIdRef.current) {
+      cancelAnimationFrame(animationFrameIdRef.current);
+      animationFrameIdRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => {
+        track.onended = null;
+        track.stop();
       });
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.pause();
+      videoRef.current.srcObject = null;
+    }
+    lastCameraFrameAtRef.current = 0;
+  };
+
+  const startCamera = async () => {
+    if (isStartingCamera) return;
+    sounds.click();
+
+    const env = detectCameraEnvironment();
+    const preflightError = getCameraPreflightError(env);
+    if (preflightError) {
+      showToast(preflightError, "error");
+      sounds.error();
+      return;
+    }
+
+    setIsStartingCamera(true);
+    stopCameraStream();
+
+    let stream: MediaStream | null = null;
+    try {
+      stream = await requestCameraStream((constraints) =>
+        navigator.mediaDevices.getUserMedia(constraints)
+      );
+
+      if (!isMountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
+      const video = videoRef.current;
+      if (!video) {
+        stream.getTracks().forEach((track) => track.stop());
+        throw new Error("Video preview element unavailable.");
+      }
+
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.onloadedmetadata = () => {
-          videoRef.current?.play();
-          setIsLiveCamera(true);
-          setImageLoaded(true);
-          tickCamera();
+      const videoTrack = stream.getVideoTracks()[0];
+      if (videoTrack) {
+        videoTrack.onended = () => {
+          if (!isMountedRef.current || streamRef.current !== stream) return;
+          stopCameraStream();
+          setIsLiveCamera(false);
+          showToast("Camera stream ended.", "info");
         };
       }
+
+      video.srcObject = stream;
+      await waitForVideoReady(video);
+      await video.play();
+
+      if (!isMountedRef.current || streamRef.current !== stream) {
+        return;
+      }
+
+      setCurrentImage(null);
+      setIsLiveCamera(true);
+      setImageLoaded(true);
+      processVideoFrame(video);
+      lastCameraFrameAtRef.current = performance.now();
+      animationFrameIdRef.current = requestAnimationFrame(tickCamera);
     } catch (err) {
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+      }
+      stopCameraStream();
       console.error("Camera access failed:", err);
-      showToast("Webcam access denied or unavailable.", "error");
+      showToast(formatCameraError(err, env), "error");
       sounds.error();
+    } finally {
+      if (isMountedRef.current) {
+        setIsStartingCamera(false);
+      }
     }
   };
 
-  const tickCamera = () => {
+  const tickCamera = (now: number) => {
     if (!isMountedRef.current || !streamRef.current || !videoRef.current) {
       return;
     }
 
-    if (videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
-      processVideoFrame(videoRef.current);
+    const video = videoRef.current;
+    // Cap live ASCII redraws to ~15 FPS so controls remain snappy.
+    if (
+      now - lastCameraFrameAtRef.current >= 66 &&
+      video.readyState >= video.HAVE_CURRENT_DATA &&
+      video.videoWidth > 0 &&
+      video.videoHeight > 0
+    ) {
+      lastCameraFrameAtRef.current = now;
+      processVideoFrame(video);
     }
 
     animationFrameIdRef.current = requestAnimationFrame(tickCamera);
@@ -361,14 +451,7 @@ export default function Dropzone() {
   const handleReset = () => {
     processRequestRef.current++;
     sounds.click();
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
-    if (animationFrameIdRef.current) {
-      cancelAnimationFrame(animationFrameIdRef.current);
-      animationFrameIdRef.current = null;
-    }
+    stopCameraStream();
     setIsLiveCamera(false);
 
     setImageLoaded(false);
@@ -423,14 +506,14 @@ export default function Dropzone() {
 
   return (
     <div class="space-y-8">
-      {/* Hidden video element for live camera feed */}
+      {/* Visually offscreen video element (not display:none, so browsers keep decoding frames) */}
       <video
         ref={videoRef}
-        autoplay
-        playsinline
+        autoPlay
+        playsInline
         muted
-        class="hidden"
-        style="width: 0; height: 0; display: none;"
+        aria-hidden="true"
+        style="position: fixed; width: 1px; height: 1px; opacity: 0.01; pointer-events: none; left: -9999px; top: 0;"
       />
 
       {/* Empty State / Drop Zone */}
@@ -530,11 +613,16 @@ export default function Dropzone() {
             <button
               type="button"
               onClick={startCamera}
-              class="px-6 py-4 border-4 rounded-2xl font-mono font-black text-sm md:text-base shadow-brutal hover:shadow-brutal-lg hover:-translate-y-1 transition-all active:scale-95 animate-pulse-soft flex items-center gap-3"
+              disabled={isStartingCamera}
+              class="px-6 py-4 border-4 rounded-2xl font-mono font-black text-sm md:text-base shadow-brutal hover:shadow-brutal-lg hover:-translate-y-1 transition-all active:scale-95 animate-pulse-soft flex items-center gap-3 disabled:opacity-60 disabled:cursor-wait"
               style="background-color: var(--color-secondary, #FFE5B4); color: var(--color-text, #0A0A0A); border-color: var(--color-border, #0A0A0A);"
             >
               <span class="text-2xl animate-spin">🔮</span>
-              <span>WEBCAM SCRYING MIRROR</span>
+              <span>
+                {isStartingCamera
+                  ? "OPENING MIRROR..."
+                  : "WEBCAM SCRYING MIRROR"}
+              </span>
             </button>
           </div>
 

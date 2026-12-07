@@ -17,7 +17,7 @@ export class ImageProcessor {
   constructor() {
     if (typeof document !== "undefined") {
       this.canvas = document.createElement("canvas");
-      this.ctx = this.canvas.getContext("2d")!;
+      this.ctx = this.canvas.getContext("2d", { willReadFrequently: true })!;
     } else {
       // Server-side fallback
       this.canvas = {} as HTMLCanvasElement;
@@ -54,7 +54,9 @@ export class ImageProcessor {
     targetWidth = targetWidth || 80;
 
     // Account for character aspect ratio (characters are ~2:1 height:width)
-    const aspectRatio = originalWidth / originalHeight;
+    const safeWidth = originalWidth > 0 ? originalWidth : 640;
+    const safeHeight = originalHeight > 0 ? originalHeight : 480;
+    const aspectRatio = safeWidth / safeHeight;
     let newHeight = Math.floor((targetWidth / aspectRatio) * 0.5);
 
     // Clamp to max height only if specified, otherwise use a safe large threshold

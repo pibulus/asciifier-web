@@ -125,7 +125,7 @@ export default function ThemeIsland() {
       {/* Theme Picker Dropdown */}
       {showPicker && (
         <div
-          class="absolute top-full right-0 mt-2 w-56 rounded-xl shadow-brutal overflow-hidden animate-slide-up z-50"
+          class="absolute top-full right-0 mt-2 w-56 max-h-[80dvh] rounded-xl shadow-brutal overflow-y-auto house-scrollbar animate-slide-up z-50"
           style="background-color: var(--color-base, #FAF9F6); border: 3px solid var(--color-border, #0A0A0A)"
         >
           <div class="p-4 font-mono">

@@ -529,18 +529,28 @@ export function TerminalDisplay({
         }
 
         /* Custom Scrollbar for output terminal */
+        .custom-scrollbar {
+          scrollbar-width: thin;
+          scrollbar-color: #00FF41 #141414;
+        }
         .custom-scrollbar::-webkit-scrollbar {
-          width: 12px;
+          width: 10px;
+          height: 10px;
         }
         .custom-scrollbar::-webkit-scrollbar-track {
-          background: #1a1a1a;
+          background: #141414;
+          border-radius: 9999px;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
           background: #00FF41;
-          border-radius: 6px;
+          border-radius: 9999px;
+          border: 2px solid #141414;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: #00CC33;
+          background: #5CFF85;
+        }
+        .custom-scrollbar::-webkit-scrollbar-corner {
+          background: #141414;
         }
 
         .ascii-display {

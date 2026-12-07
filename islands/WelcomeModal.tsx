@@ -80,7 +80,7 @@ export function WelcomeModal() {
     <>
       {/* Backdrop */}
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto house-scrollbar"
         style="background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(12px);"
         role="dialog"
         aria-modal="true"
@@ -126,21 +126,24 @@ export function WelcomeModal() {
                 class="text-xs sm:text-base md:text-lg font-medium leading-snug sm:leading-relaxed"
                 style="color: var(--color-text, #0A0A0A)"
               >
-                <span aria-hidden="true">🎨</span>{" "}<strong>Type anything or drop an image</strong>{" "}
+                <span aria-hidden="true">🎨</span>{" "}
+                <strong>Type anything or drop an image</strong>{" "}
                 — Watch it transform into glorious ASCII.
               </p>
               <p
                 class="text-xs sm:text-base md:text-lg font-medium leading-snug sm:leading-relaxed"
                 style="color: var(--color-text, #0A0A0A)"
               >
-                <span aria-hidden="true">🌈</span>{" "}<strong>Add effects and export to share</strong>{" "}
+                <span aria-hidden="true">🌈</span>{" "}
+                <strong>Add effects and export to share</strong>{" "}
                 — Rainbow fire, vaporwave vibes, instant download.
               </p>
               <p
                 class="text-xs sm:text-base md:text-lg font-medium leading-snug sm:leading-relaxed"
                 style="color: var(--color-text, #0A0A0A)"
               >
-                <span aria-hidden="true">📚</span>{" "}<strong>Gallery full of classics</strong>{" "}
+                <span aria-hidden="true">📚</span>{" "}
+                <strong>Gallery full of classics</strong>{" "}
                 — Dragons, Homer Simpson, Escher stairs. Copy and go.
               </p>
             </div>

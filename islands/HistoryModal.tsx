@@ -106,7 +106,7 @@ export function HistoryModal() {
 
           {/* Content - Scrollable */}
           <div
-            class="p-4 sm:p-6 md:p-8 border-4 rounded-b-2xl sm:rounded-b-3xl shadow-brutal-xl space-y-6 md:space-y-8 overflow-y-auto dropdown-scrollbar"
+            class="p-4 sm:p-6 md:p-8 border-4 rounded-b-2xl sm:rounded-b-3xl shadow-brutal-xl space-y-6 md:space-y-8 overflow-y-auto house-scrollbar"
             style="background-color: var(--color-base, #FAF9F6); border-color: var(--color-border, #0A0A0A); max-height: calc(92vh - 140px);"
           >
             {/* Slogan Intro */}
