@@ -5,14 +5,18 @@
 /* Custom font loading */
 @import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap");
 
-/* Root variables for theming */
+/* Root variables for theming — Soft Neo Toybrut + Hexbloop Glow */
 :root {
-  --color-base: #faf9f6;
-  --color-base-gradient: #faf9f6;
-  --color-secondary: #ffe5b4;
-  --color-accent: #ff69b4;
-  --color-text: #0a0a0a;
-  --color-border: #0a0a0a;
+  --color-base: #fffef7;
+  --color-base-solid: #fffef7;
+  --color-base-gradient: linear-gradient(145deg, #fffef7 0%, #fdf6ec 100%);
+  --color-secondary: #fbf1e4;
+  --color-accent: #ff4fa3;
+  --color-text: #1e1714;
+  --color-border: #1e1714;
+  --stage-glow: rgba(255, 79, 163, 0.36);
+  --chromatic-a: rgba(255, 79, 163, 0.32);
+  --chromatic-b: rgba(56, 242, 255, 0.28);
 }
 
 body,
@@ -269,6 +273,24 @@ html::-webkit-scrollbar-corner {
   animation: grain-buzz 0.12s steps(1) infinite;
 }
 
+/* Hexbloop-style subtle chromatic wordmark & menu polish */
+.hexbloop-wordmark {
+  text-shadow:
+    -1px 0 0 var(--chromatic-a, rgba(255, 79, 163, 0.32)),
+    1px 0 0 var(--chromatic-b, rgba(56, 242, 255, 0.28));
+  transition: text-shadow 0.25s ease, transform 0.2s ease;
+}
+
+.hexbloop-wordmark:hover {
+  text-shadow:
+    -2px 0 6px var(--chromatic-a, rgba(255, 79, 163, 0.5)),
+    2px 0 6px var(--chromatic-b, rgba(56, 242, 255, 0.45));
+}
+
+.copy-menu-item:hover {
+  background-color: var(--color-secondary, #fbf1e4);
+}
+
 /* Magic Dropdown hover highlight */
 .dropdown-scrollbar button:hover {
   background-color: var(--color-secondary) !important;
@@ -277,7 +299,7 @@ html::-webkit-scrollbar-corner {
 
 .dropdown-scrollbar button[aria-selected="true"]:hover {
   background-color: var(--color-accent) !important;
-  color: var(--color-base) !important;
+  color: #1e1714 !important;
 }
 
 /* Dropdown open animation - light bounce */

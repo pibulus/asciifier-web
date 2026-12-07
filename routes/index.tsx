@@ -45,7 +45,7 @@ export default function Home() {
       </Head>
       <div
         class="min-h-[100dvh] flex flex-col"
-        style="background: var(--color-base-gradient, var(--color-base, #FAF9F6))"
+        style="background: var(--color-base-gradient, var(--color-base, #FFFEF7))"
       >
         {/* Check if first visit and show welcome */}
         <WelcomeChecker />
@@ -65,26 +65,26 @@ export default function Home() {
         {/* Header */}
         <header
           class="border-b-4 relative flex-shrink-0"
-          style="border-color: var(--color-border, #0A0A0A); background-color: var(--color-secondary, #FFE5B4)"
+          style="border-color: var(--color-border, #1E1714); background-color: var(--color-secondary, #FBF1E4)"
         >
-          <div class="max-w-6xl mx-auto px-4 py-4 sm:py-6">
+          <div class="max-w-6xl mx-auto px-4 py-4 sm:py-5">
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-8">
               <div class="flex-1">
-                <a href="/" class="group">
-                  <h1 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold flex items-baseline gap-3 cursor-pointer">
+                <a href="/" class="group inline-block">
+                  <h1 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black flex items-baseline gap-3 cursor-pointer">
                     <span
-                      class="tracking-tight"
-                      style="color: var(--color-text, #0A0A0A)"
+                      class="tracking-tight hexbloop-wordmark"
+                      style="color: var(--color-text, #1E1714)"
                     >
                       ASCIIFIER
                     </span>
                   </h1>
                 </a>
                 <p
-                  class="mt-0.5 sm:mt-2 text-xs sm:text-sm md:text-lg lg:text-xl font-mono font-bold"
-                  style="color: var(--color-accent, #FF69B4)"
+                  class="mt-0.5 sm:mt-1.5 text-xs sm:text-sm md:text-base font-mono font-bold"
+                  style="color: var(--color-accent, #FF4FA3)"
                 >
-                  Turn ANYTHING into text art
+                  FIGlet · ANSI Color · Image to Text Art
                 </p>
               </div>
               <TabSwitcher activeTab={activeTab} />
@@ -95,17 +95,17 @@ export default function Home() {
         {/* Main Content */}
         <main
           id="main-content"
-          class="flex-1 w-full px-4 py-6 md:py-8 flex items-center justify-center overflow-auto house-scrollbar"
+          class="flex-1 w-full px-3 sm:px-4 py-4 md:py-6 flex items-start justify-center overflow-auto house-scrollbar"
         >
-          <div class="max-w-5xl w-full">
+          <div class="max-w-6xl w-full">
             <TabsIsland activeTab={activeTab} />
           </div>
         </main>
 
         {/* Footer */}
         <footer
-          class="border-t-4 py-6 flex-shrink-0"
-          style="border-color: var(--color-border, #0A0A0A); background-color: var(--color-secondary, #FFE5B4)"
+          class="border-t-4 py-5 flex-shrink-0"
+          style="border-color: var(--color-border, #1E1714); background-color: var(--color-secondary, #FBF1E4)"
         >
           <div class="max-w-4xl mx-auto px-4">
             <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">

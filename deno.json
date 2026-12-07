@@ -14,7 +14,9 @@
   },
   "fmt": {
     "exclude": [
-      "static/styles.css"
+      "static/styles.css",
+      "static/fonts/",
+      "utils/vendor/"
     ]
   },
   "lint": {

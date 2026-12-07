@@ -77,8 +77,8 @@ export function MagicDropdown({
         type="button"
         class={`magic-select ${width} min-h-[44px] px-3 py-2 sm:px-4 sm:py-3 md:px-5 md:py-4 border-3 sm:border-4 rounded-xl sm:rounded-2xl font-mono font-bold cursor-pointer transition-all shadow-brutal hover:shadow-brutal-lg hover:-translate-y-0.5 text-left`}
         style={changed
-          ? "background-color: var(--color-accent, #FF69B4); color: var(--color-base, #FAF9F6); border-color: var(--color-border, #0A0A0A);"
-          : "background-color: var(--color-secondary, #FFE5B4); border-color: var(--color-border, #0A0A0A); color: var(--color-text, #0A0A0A);"}
+          ? "background-color: var(--color-accent, #FF4FA3); color: #1E1714; border-color: var(--color-border, #1E1714);"
+          : "background-color: var(--color-secondary, #FBF1E4); border-color: var(--color-border, #1E1714); color: var(--color-text, #1E1714);"}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         onClick={(e) => {
@@ -105,8 +105,8 @@ export function MagicDropdown({
       {isOpen && (
         <div
           role="listbox"
-          class="absolute z-20 w-full min-w-[12rem] mt-1 border-3 sm:border-4 rounded-xl sm:rounded-2xl shadow-brutal-lg overflow-hidden dropdown-scrollbar animate-dropdown-open"
-          style="background-color: var(--color-base, #FAF9F6); border-color: var(--color-border, #0A0A0A); max-height: 300px; overflow-y: auto;"
+          class="absolute z-30 w-full min-w-[12rem] mt-1 border-3 sm:border-4 rounded-xl sm:rounded-2xl shadow-brutal-lg overflow-hidden dropdown-scrollbar animate-dropdown-open"
+          style="background-color: var(--color-base-solid, #FFFEF7); border-color: var(--color-border, #1E1714); max-height: 320px; overflow-y: auto;"
         >
           {options.map((option) => (
             <button
@@ -117,12 +117,12 @@ export function MagicDropdown({
               class="w-full min-h-[44px] text-left px-3 py-2 sm:px-4 sm:py-3 md:px-5 md:py-3 text-xs sm:text-sm md:text-base font-mono font-bold cursor-pointer transition-all hover:pl-4 sm:hover:pl-6 md:hover:pl-7"
               style={`background-color: ${
                 value === option.value
-                  ? "var(--color-accent, #FF69B4)"
+                  ? "var(--color-accent, #FF4FA3)"
                   : "transparent"
               }; color: ${
                 value === option.value
-                  ? "var(--color-base, #FAF9F6)"
-                  : "var(--color-text, #0A0A0A)"
+                  ? "#1E1714"
+                  : "var(--color-text, #1E1714)"
               };`}
               onClick={() => handleSelect(option.value)}
               onMouseEnter={() => sounds.hover && sounds.hover()}

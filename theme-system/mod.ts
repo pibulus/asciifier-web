@@ -234,13 +234,13 @@ export class RandomThemeGenerator {
       text: "#00FF88",
       border: "#7209B7",
     },
-    // Rose Gold (pink with copper accents)
+    // Rose Glow (pink with luminous champagne-gold accents)
     {
       base: "#1A0A10",
       secondary: "#2A1520",
       accent: "#FF69B4",
-      text: "#B87333",
-      border: "#FF1493",
+      text: "#FFE49E",
+      border: "#FF4FA3",
     },
     // Cherry Gold (pink primary with golden text)
     {

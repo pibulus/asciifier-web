@@ -516,143 +516,137 @@ export default function Dropzone() {
         style="position: fixed; width: 1px; height: 1px; opacity: 0.01; pointer-events: none; left: -9999px; top: 0;"
       />
 
-      {/* Empty State / Drop Zone */}
+      {/* Empty State — Unified Stage Shell with Interactive Dropzone */}
       {!imageLoaded && (
-        <div class="text-center space-y-6">
-          {/* Friendly greeting */}
-          <div class="space-y-3">
-            <h2 class="text-2xl md:text-4xl lg:text-5xl font-black leading-tight wavy-dropzone-title">
+        <div class="max-w-6xl mx-auto px-2 sm:px-4 py-3 sm:py-6 space-y-5">
+          <div class="text-center space-y-2">
+            <h2 class="text-2xl md:text-4xl font-black leading-tight wavy-dropzone-title">
               <span
-                class="block mb-2"
-                style="color: var(--color-text, #0A0A0A);"
+                class="inline-block mr-2"
+                style="color: var(--color-text, #1E1714);"
               >
-                <span style="--char-index: 0">T</span>
-                <span style="--char-index: 1">u</span>
-                <span style="--char-index: 2">r</span>
-                <span style="--char-index: 3">n</span>
-                <span style="--char-index: 4">&nbsp;</span>
-                <span style="--char-index: 5">a</span>
-                <span style="--char-index: 6">n</span>
-                <span style="--char-index: 7">y</span>
-                <span style="--char-index: 8">&nbsp;</span>
-                <span style="--char-index: 9">i</span>
-                <span style="--char-index: 10">m</span>
-                <span style="--char-index: 11">a</span>
-                <span style="--char-index: 12">g</span>
-                <span style="--char-index: 13">e</span>
+                <span style="--char-index: 0">I</span>
+                <span style="--char-index: 1">m</span>
+                <span style="--char-index: 2">a</span>
+                <span style="--char-index: 3">g</span>
+                <span style="--char-index: 4">e</span>
               </span>
               <span
-                class="block"
-                style="color: var(--color-accent, #FF69B4);"
+                class="inline-block"
+                style="color: var(--color-accent, #FF4FA3);"
               >
-                <span style="--char-index: 0">i</span>
-                <span style="--char-index: 1">n</span>
-                <span style="--char-index: 2">t</span>
-                <span style="--char-index: 3">o</span>
-                <span style="--char-index: 4">&nbsp;</span>
-                <span style="--char-index: 5">t</span>
-                <span style="--char-index: 6">e</span>
-                <span style="--char-index: 7">x</span>
-                <span style="--char-index: 8">t</span>
-                <span style="--char-index: 9">&nbsp;</span>
-                <span style="--char-index: 10">a</span>
-                <span style="--char-index: 11">r</span>
-                <span style="--char-index: 12">t</span>
+                <span style="--char-index: 5">→</span>
+                <span style="--char-index: 6">&nbsp;</span>
+                <span style="--char-index: 7">A</span>
+                <span style="--char-index: 8">S</span>
+                <span style="--char-index: 9">C</span>
+                <span style="--char-index: 10">I</span>
+                <span style="--char-index: 11">I</span>
               </span>
             </h2>
           </div>
 
-          {/* Drop Zone */}
-          <div
-            class={`relative border-4 md:border-8 border-dashed transition-all duration-300 rounded-xl p-6 sm:p-12 md:p-16 lg:p-24 cursor-pointer group ${
-              isDragging
-                ? "scale-105 shadow-brutal-lg rotate-1"
-                : "hover:scale-105 hover:rotate-2 shadow-brutal hover:shadow-brutal-lg"
-            }`}
-            style={isDragging
-              ? `border-color: var(--color-accent, #FF69B4); background-color: var(--color-secondary, #FFE5B4)`
-              : `border-color: var(--color-border, #0A0A0A); background: linear-gradient(135deg, rgba(250, 249, 246, 0.3) 0%, rgba(255, 229, 180, 0.15) 100%)`}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              class="hidden"
-              onChange={handleFileSelect}
-            />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            class="hidden"
+            onChange={handleFileSelect}
+          />
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            class="hidden"
+            onChange={handleCameraCapture}
+          />
 
-            <div class="space-y-4 pointer-events-none">
+          <TerminalDisplay
+            content=""
+            terminalPath="~/stage/image-art.txt"
+            badge="DROP · PASTE · WEBCAM"
+            showExportButtons={false}
+            stageHeightClass="min-h-[300px] sm:min-h-[360px]"
+            emptyState={
               <div
-                class={`text-6xl transition-all duration-300 ${
-                  isDragging ? "animate-bounce" : "animate-pulse-soft"
+                class={`w-full h-full min-h-[260px] flex flex-col items-center justify-center gap-5 border-3 border-dashed rounded-2xl p-6 sm:p-10 cursor-pointer transition-all duration-200 ${
+                  isDragging ? "scale-[1.01]" : "hover:scale-[1.005]"
                 }`}
+                style={isDragging
+                  ? "border-color: #FF4FA3; background: rgba(255, 79, 163, 0.14);"
+                  : "border-color: rgba(56, 242, 255, 0.4); background: rgba(255, 255, 255, 0.02);"}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                onClick={() => fileInputRef.current?.click()}
               >
-                📦
-              </div>
-              <h3
-                class="text-2xl font-bold font-mono"
-                style="color: var(--color-text, #0A0A0A)"
-              >
-                {isDragging ? "Yeah! Drop it!" : "Drop zone"}
-              </h3>
-              <p
-                class="opacity-70 text-xs sm:text-sm font-mono"
-                style="color: var(--color-text, #0A0A0A)"
-              >
-                JPG PNG GIF WebP • 10MB max
-              </p>
-            </div>
-          </div>
-
-          {/* Webcam Scrying Mirror Button */}
-          <div class="flex justify-center pt-2">
-            <button
-              type="button"
-              onClick={startCamera}
-              disabled={isStartingCamera}
-              class="px-6 py-4 border-4 rounded-2xl font-mono font-black text-sm md:text-base shadow-brutal hover:shadow-brutal-lg hover:-translate-y-1 transition-all active:scale-95 animate-pulse-soft flex items-center gap-3 disabled:opacity-60 disabled:cursor-wait"
-              style="background-color: var(--color-secondary, #FFE5B4); color: var(--color-text, #0A0A0A); border-color: var(--color-border, #0A0A0A);"
-            >
-              <span class="text-2xl animate-spin">🔮</span>
-              <span>
-                {isStartingCamera
-                  ? "OPENING MIRROR..."
-                  : "WEBCAM SCRYING MIRROR"}
-              </span>
-            </button>
-          </div>
-
-          {/* Camera Capture Button (Mobile-only) */}
-          {isMobile && (
-            <div class="flex flex-col gap-3 items-stretch justify-center">
-              <button
-                type="button"
-                onClick={() => cameraInputRef.current?.click()}
-                class="group px-6 py-4 border-4 rounded-xl font-bold text-lg transition-all duration-300 shadow-brutal hover:shadow-brutal-lg hover:scale-105 active:scale-95 animate-pulse-soft"
-                style="background-color: var(--color-accent, #FF69B4); color: var(--color-base, #FAF9F6); border-color: var(--color-border, #0A0A0A)"
-              >
-                <div class="flex items-center justify-center gap-3">
-                  <span class="text-3xl">📷</span>
-                  <div class="text-left">
-                    <div class="font-mono font-bold">TAKE PHOTO</div>
-                    <div class="text-xs opacity-80">instant ASCII</div>
-                  </div>
+                <pre
+                  class="font-mono text-xs sm:text-sm leading-tight text-center select-none pointer-events-none"
+                  style="color: #38F2FF; text-shadow: 0 0 10px rgba(56, 242, 255, 0.45);"
+                >
+                  {`  ╭───────────────────────╮
+  │  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄  │
+  │  █  DROP OR PASTE  █  │
+  │  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀  │
+  ╰───────────────────────╯`}
+                </pre>
+                <div class="text-center space-y-1.5 pointer-events-none">
+                  <p class="font-mono font-black text-base sm:text-lg text-[#FFFEF7]">
+                    {isDragging
+                      ? "Release to render"
+                      : "Drop, click, or paste an image"}
+                  </p>
+                  <p class="font-mono text-xs text-[#9DE8C7]/75">
+                    JPG · PNG · GIF · WebP · 10MB max
+                  </p>
                 </div>
-              </button>
-              <input
-                ref={cameraInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                class="hidden"
-                onChange={handleCameraCapture}
-              />
-            </div>
-          )}
+
+                <div
+                  class="flex flex-wrap items-center justify-center gap-3 pt-1"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sounds.click();
+                      fileInputRef.current?.click();
+                    }}
+                    class="px-5 py-2.5 border-3 rounded-xl font-mono font-black text-xs sm:text-sm shadow-brutal hover:-translate-y-0.5 transition-all active:scale-95"
+                    style="background-color: var(--color-accent, #FF4FA3); color: #1E1714; border-color: #1E1714;"
+                  >
+                    CHOOSE IMAGE
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={startCamera}
+                    disabled={isStartingCamera}
+                    class="px-5 py-2.5 border-3 rounded-xl font-mono font-black text-xs sm:text-sm shadow-brutal hover:-translate-y-0.5 transition-all active:scale-95 disabled:opacity-60 disabled:cursor-wait"
+                    style="background-color: #FFD84D; color: #1E1714; border-color: #1E1714;"
+                  >
+                    {isStartingCamera
+                      ? "OPENING MIRROR..."
+                      : "WEBCAM SCRYING MIRROR"}
+                  </button>
+
+                  {isMobile && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sounds.click();
+                        cameraInputRef.current?.click();
+                      }}
+                      class="px-5 py-2.5 border-3 rounded-xl font-mono font-black text-xs sm:text-sm shadow-brutal hover:-translate-y-0.5 transition-all active:scale-95"
+                      style="background-color: #38F2FF; color: #1E1714; border-color: #1E1714;"
+                    >
+                      TAKE PHOTO
+                    </button>
+                  )}
+                </div>
+              </div>
+            }
+          />
         </div>
       )}
 
@@ -674,14 +668,27 @@ export default function Dropzone() {
             </div>
           )}
 
-          {/* ASCII Output - Priority #1! */}
+          {/* ASCII Output - Unified Stage! */}
           <TerminalDisplay
             content={asciiOutput.replace(/<[^>]*>/g, "")}
             htmlContent={htmlOutput.includes("<span") ? htmlOutput : undefined}
             isLoading={isProcessing}
             filename="image-ascii-art"
-            terminalPath="~/output/image-art.txt"
+            badge={isLiveCamera
+              ? "LIVE SCRYING MIRROR"
+              : `${selectedStyle.value.toUpperCase()} · ${charWidth.value} COLS`}
+            terminalPath="~/stage/image-art.txt"
             showShuffleButton={false}
+            footerLeft={
+              <button
+                type="button"
+                onClick={handleReset}
+                class="px-4 py-2.5 sm:px-5 sm:py-3 border-3 sm:border-4 rounded-xl sm:rounded-2xl font-mono font-black text-xs sm:text-sm shadow-brutal-lg hover:shadow-brutal-xl hover:-translate-y-0.5 transition-all active:scale-95"
+                style="background-color: #FFD84D; color: #1E1714; border-color: var(--color-border, #1E1714);"
+              >
+                {isLiveCamera ? "STOP STREAM" : "NEW IMAGE"}
+              </button>
+            }
           />
 
           {/* Compact Controls - Below Output */}

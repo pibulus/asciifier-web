@@ -1,290 +1,279 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { sounds } from "../utils/sounds.ts";
 import { analytics } from "../utils/analytics.ts";
+import { ASCII_MUSEUM_CATEGORIES } from "../utils/constants.ts";
 import {
-  ASCII_MUSEUM_CATEGORIES,
-  COLOR_EFFECTS,
-  VISUAL_EFFECTS,
-} from "../utils/constants.ts";
-import { MagicDropdown } from "../components/MagicDropdown.tsx";
+  type AsciiArt,
+  asciiCollection,
+  searchAsciiCollection,
+} from "../utils/ascii-collection.ts";
 import { TerminalDisplay } from "../components/TerminalDisplay.tsx";
-import { applyColorToArt } from "../utils/colorEffects.ts";
-
-interface AsciiArt {
-  art: string;
-  source: string;
-  category: string;
-  categoryName?: string;
-  title?: string;
-  artist?: string;
-  sourceOnly?: boolean;
-}
+import {
+  ANSI_PALETTES,
+  colorizeTextToGrid,
+  gridToHtml,
+  PALETTE_MAP,
+  type PaletteId,
+} from "../utils/ansi-engine.ts";
 
 export default function AsciiGallery() {
-  const [currentArt, setCurrentArt] = useState<string>("");
-  const [currentTitle, setCurrentTitle] = useState<string>("ascii-art");
-  const [currentArtist, setCurrentArtist] = useState<string>("");
-  const [currentSourceUrl, setCurrentSourceUrl] = useState<string>(
-    ASCII_MUSEUM_CATEGORIES[0].sourceUrl,
-  );
-  const [currentSourceOnly, setCurrentSourceOnly] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<string>(
-    ASCII_MUSEUM_CATEGORIES[0].value,
-  );
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedColor, setSelectedColor] = useState<string>("none");
-  const [selectedEffect, setSelectedEffect] = useState<string>("none");
-  const [colorizedArt, setColorizedArt] = useState<string>("");
-  const [artCache, setArtCache] = useState<AsciiArt[]>([]);
-  const [isLoadingArt, setIsLoadingArt] = useState(false);
+  const [selectedPalette, setSelectedPalette] = useState<PaletteId>(
+    "softstack-neon",
+  );
+  const [currentId, setCurrentId] = useState<string>(
+    asciiCollection[0]?.id ?? "",
+  );
 
-  // Track if component is mounted to prevent state updates after unmount
-  const isMountedRef = useRef(true);
-  const shuffleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const fetchRequestRef = useRef(0);
-
-  const selectedCategoryConfig =
-    ASCII_MUSEUM_CATEGORIES.find((category) =>
-      category.value === selectedCategory
-    ) || ASCII_MUSEUM_CATEGORIES[0];
-
-  const archiveSearchUrl = searchQuery.trim()
-    ? `https://www.asciiart.eu/search?q=${
-      encodeURIComponent(searchQuery.trim())
-    }`
-    : selectedCategoryConfig.sourceUrl;
-
-  // Initialize analytics and cleanup on unmount
   useEffect(() => {
-    isMountedRef.current = true;
     analytics.init();
-
-    return () => {
-      isMountedRef.current = false;
-      if (shuffleTimeoutRef.current) {
-        clearTimeout(shuffleTimeoutRef.current);
-        shuffleTimeoutRef.current = null;
-      }
-    };
   }, []);
 
-  // Load art whenever category or local search changes.
+  const filteredArt = useMemo(
+    () => searchAsciiCollection(selectedCategory, searchQuery),
+    [selectedCategory, searchQuery],
+  );
+
+  // Keep current piece valid whenever category or search filter changes
   useEffect(() => {
-    if (shuffleTimeoutRef.current) {
-      clearTimeout(shuffleTimeoutRef.current);
-      shuffleTimeoutRef.current = null;
+    if (filteredArt.length === 0) return;
+    if (!filteredArt.some((item) => item.id === currentId)) {
+      setCurrentId(filteredArt[0].id);
     }
+  }, [filteredArt, currentId]);
 
-    const timeoutId = globalThis.setTimeout(() => {
-      setArtCache([]);
-      setCurrentArt("");
-      setColorizedArt("");
-      setCurrentSourceOnly(false);
-      prefetchArt(3);
-    }, 200);
+  const currentIndex = useMemo(() => {
+    const idx = filteredArt.findIndex((item) => item.id === currentId);
+    return idx >= 0 ? idx : 0;
+  }, [filteredArt, currentId]);
 
-    return () => clearTimeout(timeoutId);
-  }, [selectedCategory, searchQuery]);
+  const currentItem: AsciiArt | null = filteredArt[currentIndex] ?? null;
 
-  // Apply colorization when color effect changes
-  useEffect(() => {
-    if (currentArt && selectedColor !== "none") {
-      const colorized = applyColorToArt(currentArt, selectedColor);
-      setColorizedArt(colorized);
-    } else {
-      setColorizedArt("");
-    }
-  }, [currentArt, selectedColor]);
+  const renderedGrid = useMemo(() => {
+    if (!currentItem) return null;
+    return colorizeTextToGrid(currentItem.art, selectedPalette, "none");
+  }, [currentItem, selectedPalette]);
 
-  // Function to fetch a single piece of ASCII art
-  const fetchSingleArt = async (): Promise<AsciiArt | null> => {
-    try {
-      const url = new URL("/api/random-ascii-art", globalThis.location.origin);
-      url.searchParams.set("category", selectedCategory);
-      if (searchQuery.trim()) {
-        url.searchParams.set("q", searchQuery.trim());
-      }
+  const renderedHtml = useMemo(
+    () => (renderedGrid ? gridToHtml(renderedGrid) : ""),
+    [renderedGrid],
+  );
 
-      const response = await fetch(url.toString());
-      const data: AsciiArt = await response.json();
+  const activePaletteMeta = PALETTE_MAP[selectedPalette] ?? ANSI_PALETTES[0];
+  const activeCategoryMeta =
+    ASCII_MUSEUM_CATEGORIES.find((c) => c.value === selectedCategory) ??
+      ASCII_MUSEUM_CATEGORIES[0];
 
-      if (data.art) {
-        analytics.trackRandomAscii(selectedCategory);
-        return data;
-      }
-      return null;
-    } catch (error) {
-      console.error("Failed to fetch ASCII art:", error);
-      return null;
-    }
-  };
-
-  // Prefetch multiple pieces for smooth shuffling
-  const prefetchArt = async (count: number) => {
-    if (!isMountedRef.current) return;
-
-    const requestId = ++fetchRequestRef.current;
-    setIsLoadingArt(true);
-    const fetches = Array(count).fill(null).map(() => fetchSingleArt());
-    const results = await Promise.all(fetches);
-    const validArt = results.filter((art): art is AsciiArt => art !== null);
-
-    if (!isMountedRef.current || requestId !== fetchRequestRef.current) {
-      return;
-    }
-
-    if (validArt.length > 0) {
-      setArtCache(validArt);
-      showArt(validArt[0]);
-      setColorizedArt("");
-    }
-    setIsLoadingArt(false);
-  };
-
-  const showArt = (item: AsciiArt) => {
-    setCurrentArt(item.art);
-    setCurrentTitle(item.title || item.categoryName || "ascii-art");
-    setCurrentArtist(item.artist || "");
-    setCurrentSourceUrl(item.source || selectedCategoryConfig.sourceUrl);
-    setCurrentSourceOnly(Boolean(item.sourceOnly));
-  };
-
-  // Shuffle through cached art
-  const shuffleArt = () => {
+  const handleShuffle = () => {
     sounds.click();
-
-    if (artCache.length > 1) {
-      // Don't clear currentArt to prevent size jump
-      setIsLoadingArt(true);
-
-      // Brief delay for visual feedback
-      shuffleTimeoutRef.current = globalThis.setTimeout(() => {
-        shuffleTimeoutRef.current = null;
-
-        // Only update state if still mounted
-        if (!isMountedRef.current) return;
-
-        // Rotate cache
-        const [_current, ...rest] = artCache;
-        showArt(rest[0]);
-        setColorizedArt(""); // Clear colorized version for fresh color application
-        setArtCache(rest);
-        setIsLoadingArt(false);
-
-        // Prefetch one more to keep cache full
-        fetchSingleArt().then((art) => {
-          if (art && isMountedRef.current) {
-            setArtCache((prev) => [...prev, art]);
-          }
-        });
-      }, 200); // Shorter delay since we're not clearing content
-    } else {
-      // Fetch fresh if cache empty
-      setIsLoadingArt(true);
-      prefetchArt(3);
-    }
+    if (filteredArt.length <= 1) return;
+    const candidates = filteredArt.filter((item) => item.id !== currentId);
+    const next = candidates[Math.floor(Math.random() * candidates.length)] ??
+      filteredArt[0];
+    setCurrentId(next.id);
+    analytics.trackRandomAscii(selectedCategory);
+    sounds.success();
   };
+
+  const handleStep = (delta: number) => {
+    sounds.click();
+    if (filteredArt.length <= 1) return;
+    const nextIdx = (currentIndex + delta + filteredArt.length) %
+      filteredArt.length;
+    setCurrentId(filteredArt[nextIdx].id);
+  };
+
+  const safeFilename = (currentItem?.title ?? "ascii-art")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 
   return (
-    <div class="max-w-6xl mx-auto px-2 sm:px-4 py-4 sm:py-8 space-y-3 sm:space-y-6">
-      {/* Controls - Three Dropdown Layout matching Text view */}
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 md:gap-6 mb-3 sm:mb-8">
-        {/* Category Selector */}
-        <MagicDropdown
-          label="Theme"
-          options={ASCII_MUSEUM_CATEGORIES}
-          value={selectedCategory}
-          onChange={setSelectedCategory}
-        />
+    <div class="max-w-6xl mx-auto px-2 sm:px-4 py-3 sm:py-6 space-y-4 sm:space-y-5">
+      {/* Category Pills + Big Shuffle + Search */}
+      <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          {ASCII_MUSEUM_CATEGORIES.map((cat) => {
+            const active = selectedCategory === cat.value;
+            return (
+              <button
+                type="button"
+                key={cat.value}
+                onClick={() => {
+                  sounds.click();
+                  setSelectedCategory(cat.value);
+                }}
+                onMouseEnter={() => sounds.hover()}
+                class="px-3 py-2 rounded-xl border-3 font-mono text-xs sm:text-sm font-black transition-all active:scale-95 shadow-brutal-sm"
+                style={active
+                  ? "background-color: var(--color-accent, #FF4FA3); color: #1E1714; border-color: var(--color-border, #1E1714);"
+                  : "background-color: var(--color-secondary, #FBF1E4); color: var(--color-text, #1E1714); border-color: var(--color-border, #1E1714);"}
+              >
+                {cat.name}
+              </button>
+            );
+          })}
+        </div>
 
-        {/* Color Effect Selector */}
-        <MagicDropdown
-          label="Color"
-          options={COLOR_EFFECTS}
-          value={selectedColor}
-          onChange={setSelectedColor}
-        />
-
-        {/* Visual Effect Selector */}
-        <MagicDropdown
-          label="Effects"
-          options={VISUAL_EFFECTS}
-          value={selectedEffect}
-          onChange={(value) => {
-            sounds.click();
-            setSelectedEffect(value);
-          }}
-        />
-      </div>
-
-      <div class="flex flex-col sm:flex-row gap-3 mb-3 sm:mb-8">
-        <input
-          type="search"
-          value={searchQuery}
-          maxLength={40}
-          onInput={(event) =>
-            setSearchQuery((event.target as HTMLInputElement).value)}
-          placeholder="Search museum"
-          class="flex-1 px-4 py-3 border-3 sm:border-4 rounded-xl sm:rounded-2xl font-mono font-bold text-sm sm:text-base shadow-brutal focus:outline-none"
-          style="background-color: var(--color-secondary, #FFE5B4); border-color: var(--color-border, #0A0A0A); color: var(--color-text, #0A0A0A);"
-        />
-        <a
-          href={selectedCategoryConfig.sourceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="px-4 py-3 border-3 sm:border-4 rounded-xl sm:rounded-2xl font-mono font-black text-center text-sm sm:text-base shadow-brutal hover:shadow-brutal-lg hover:-translate-y-0.5 transition-all"
-          style="background-color: var(--color-accent, #FF69B4); color: var(--color-base, #FAF9F6); border-color: var(--color-border, #0A0A0A);"
-        >
-          OPEN SOURCE
-        </a>
-        <a
-          href={archiveSearchUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="px-4 py-3 border-3 sm:border-4 rounded-xl sm:rounded-2xl font-mono font-black text-center text-sm sm:text-base shadow-brutal hover:shadow-brutal-lg hover:-translate-y-0.5 transition-all"
-          style="background-color: var(--color-secondary, #FFE5B4); color: var(--color-text, #0A0A0A); border-color: var(--color-border, #0A0A0A);"
-        >
-          SEARCH ONLINE
-        </a>
-      </div>
-
-      {/* Terminal Display */}
-      <div class="mb-4 sm:mb-10">
-        <TerminalDisplay
-          content={currentArt}
-          htmlContent={selectedColor !== "none" && colorizedArt
-            ? colorizedArt
-            : undefined}
-          isLoading={isLoadingArt && !currentArt}
-          filename={currentTitle.toLowerCase().replace(/[^a-z0-9]/g, "-") ||
-            "ascii-art"}
-          onShuffle={shuffleArt}
-          showShuffleButton={Boolean(currentArt) && !currentSourceOnly}
-          showExportButtons={Boolean(currentArt) && !currentSourceOnly}
-          terminalPath="~/gallery/ascii-art.txt"
-          visualEffect={selectedEffect}
-        />
-      </div>
-
-      {/* Info */}
-      <div class="text-center">
-        <p
-          class="text-sm sm:text-base font-mono opacity-80"
-          style="color: var(--color-text, #0A0A0A)"
-        >
-          <span class="font-bold">{currentTitle}</span>
-          {currentArtist && <span>by {currentArtist}</span>}
-          <span>• Online collection:</span>
-          <a
-            href={currentSourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="underline font-bold"
+        <div class="flex items-stretch gap-2.5">
+          <input
+            type="search"
+            value={searchQuery}
+            maxLength={40}
+            onInput={(e) =>
+              setSearchQuery((e.target as HTMLInputElement).value)}
+            placeholder="Filter art..."
+            aria-label="Filter curated gallery"
+            class="flex-1 lg:w-48 px-3.5 py-2 border-3 rounded-xl font-mono font-bold text-xs sm:text-sm shadow-brutal-sm focus:outline-none"
+            style="background-color: var(--color-secondary, #FBF1E4); border-color: var(--color-border, #1E1714); color: var(--color-text, #1E1714);"
+          />
+          <button
+            type="button"
+            onClick={handleShuffle}
+            onMouseEnter={() => sounds.hover()}
+            disabled={filteredArt.length <= 1}
+            class="px-5 py-2 border-3 rounded-xl font-mono font-black text-xs sm:text-sm shadow-brutal hover:shadow-brutal-lg hover:-translate-y-0.5 transition-all active:scale-95 disabled:opacity-50 whitespace-nowrap"
+            style="background-color: #FFD84D; color: #1E1714; border-color: var(--color-border, #1E1714);"
           >
-            asciiart.eu
-          </a>
-        </p>
+            SHUFFLE
+          </button>
+        </div>
       </div>
+
+      {/* Quick ANSI Palette Swap Bar */}
+      <div
+        class="p-2.5 sm:p-3 border-3 rounded-2xl shadow-brutal flex flex-wrap items-center gap-1.5 sm:gap-2"
+        style="background-color: var(--color-secondary, #FBF1E4); border-color: var(--color-border, #1E1714);"
+      >
+        <span
+          class="font-mono text-[10px] sm:text-xs font-black uppercase tracking-wider px-1.5 opacity-75"
+          style="color: var(--color-text, #1E1714);"
+        >
+          Palette
+        </span>
+        {ANSI_PALETTES.map((pal) => {
+          const active = selectedPalette === pal.id;
+          return (
+            <button
+              type="button"
+              key={pal.id}
+              onClick={() => {
+                sounds.click();
+                setSelectedPalette(pal.id);
+              }}
+              onMouseEnter={() => sounds.hover()}
+              class={`px-2.5 py-1.5 rounded-xl border-2 font-mono text-[11px] sm:text-xs font-black transition-all active:scale-95 flex items-center gap-1.5 ${
+                active ? "-translate-y-0.5" : "opacity-85 hover:opacity-100"
+              }`}
+              style={active
+                ? "background-color: #1E1714; color: #FFFEF7; border-color: #1E1714; box-shadow: 2px 2px 0 var(--color-accent, #FF4FA3);"
+                : "background-color: var(--color-base-solid, #FFFEF7); color: var(--color-text, #1E1714); border-color: var(--color-border, #1E1714);"}
+            >
+              <span
+                class="w-3 h-3 rounded-full border border-[#1E1714]/40 flex-shrink-0"
+                style={`background: ${pal.swatch};`}
+                aria-hidden="true"
+              />
+              <span>{pal.shortName}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Unified Output Stage */}
+      <TerminalDisplay
+        content={renderedGrid?.plain ?? ""}
+        htmlContent={renderedHtml || undefined}
+        ansiGrid={renderedGrid}
+        filename={safeFilename}
+        badge={currentItem
+          ? `${currentItem.title} (${currentIndex + 1}/${filteredArt.length})`
+          : "NO MATCH"}
+        terminalPath="~/stage/gallery.ans"
+        onShuffle={handleShuffle}
+        shuffleLabel="SHUFFLE ART"
+        showShuffleButton={filteredArt.length > 1}
+        showExportButtons={Boolean(currentItem)}
+        glowColor={activePaletteMeta.glow}
+        footerLeft={filteredArt.length > 1
+          ? (
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleStep(-1)}
+                class="px-3 py-2.5 sm:py-3 border-3 sm:border-4 rounded-xl sm:rounded-2xl font-mono font-black text-xs sm:text-sm shadow-brutal-lg hover:-translate-y-0.5 transition-all active:scale-95"
+                style="background-color: var(--color-secondary, #FBF1E4); color: #1E1714; border-color: var(--color-border, #1E1714);"
+                title="Previous piece"
+                aria-label="Previous piece"
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                onClick={() => handleStep(1)}
+                class="px-3 py-2.5 sm:py-3 border-3 sm:border-4 rounded-xl sm:rounded-2xl font-mono font-black text-xs sm:text-sm shadow-brutal-lg hover:-translate-y-0.5 transition-all active:scale-95"
+                style="background-color: var(--color-secondary, #FBF1E4); color: #1E1714; border-color: var(--color-border, #1E1714);"
+                title="Next piece"
+                aria-label="Next piece"
+              >
+                →
+              </button>
+            </div>
+          )
+          : undefined}
+        emptyState={
+          <div class="text-center font-mono text-sm text-[#9DE8C7]/75 space-y-3">
+            <p>No pieces match "{searchQuery}".</p>
+            <button
+              type="button"
+              onClick={() => {
+                sounds.click();
+                setSearchQuery("");
+                setSelectedCategory("all");
+              }}
+              class="px-4 py-2 rounded-xl border-2 font-mono text-xs font-black"
+              style="background-color: #FFD84D; color: #1E1714; border-color: #1E1714;"
+            >
+              RESET FILTER
+            </button>
+          </div>
+        }
+      />
+
+      {/* Clean Attribution & Preservation Archive Links */}
+      {currentItem && (
+        <div
+          class="px-4 py-3 border-3 rounded-2xl shadow-brutal-sm flex flex-wrap items-center justify-between gap-2 font-mono text-xs sm:text-sm"
+          style="background-color: var(--color-secondary, #FBF1E4); border-color: var(--color-border, #1E1714); color: var(--color-text, #1E1714);"
+        >
+          <div>
+            <span class="font-black">{currentItem.title}</span>
+            <span class="opacity-70">· {currentItem.artist}</span>
+            {currentItem.era && (
+              <span class="opacity-55">({currentItem.era})</span>
+            )}
+          </div>
+          <div class="flex items-center gap-3">
+            <a
+              href={currentItem.sourceUrl || activeCategoryMeta.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="underline font-black hover:opacity-75"
+            >
+              ASCII Art Archive ↗
+            </a>
+            <a
+              href="https://www.asciiart.eu/ascii-art-collection"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="underline font-bold opacity-80 hover:opacity-100"
+            >
+              BBS Preservation ↗
+            </a>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

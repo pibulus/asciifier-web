@@ -52,7 +52,7 @@ function formatArtResponse(
     art: cleanArt(item.art),
     title: item.title,
     artist: item.artist,
-    source: category.sourceUrl,
+    source: item.sourceUrl || category.sourceUrl,
     category: category.value,
     categoryName: category.name,
   };
