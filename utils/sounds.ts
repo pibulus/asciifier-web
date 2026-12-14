@@ -21,10 +21,14 @@ type WebkitAudioGlobal = typeof globalThis & {
   webkitAudioContext?: typeof AudioContext;
 };
 
+const MUTE_STORAGE_KEY = "asciifier-sound-muted";
+
 export class SoundEngine {
   private audioContext: AudioContext | null = null;
   private initialized = false;
   private lastHoverAt = 0;
+  private muted = false;
+  private muteLoaded = false;
 
   private readonly sparkleScale = [
     392.00,
@@ -39,9 +43,46 @@ export class SoundEngine {
     1318.51,
   ];
 
+  private ensureMuteLoaded() {
+    if (this.muteLoaded) return;
+    this.muteLoaded = true;
+    if (typeof localStorage !== "undefined") {
+      try {
+        this.muted = localStorage.getItem(MUTE_STORAGE_KEY) === "1";
+      } catch {
+        this.muted = false;
+      }
+    }
+  }
+
+  isMuted(): boolean {
+    this.ensureMuteLoaded();
+    return this.muted;
+  }
+
+  setMuted(muted: boolean): void {
+    this.muteLoaded = true;
+    this.muted = muted;
+    if (typeof localStorage !== "undefined") {
+      try {
+        localStorage.setItem(MUTE_STORAGE_KEY, muted ? "1" : "0");
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }
+
+  toggleMute(): boolean {
+    const next = !this.isMuted();
+    this.setMuted(next);
+    if (!next) {
+      this.click();
+    }
+    return next;
+  }
+
   init() {
-    // No-op — initialization happens lazily on first sound.
-    // Kept for backwards compatibility with existing call sites.
+    this.ensureMuteLoaded();
   }
 
   resume() {
@@ -103,6 +144,7 @@ export class SoundEngine {
     detune = 0,
     bend = 1,
   }: ToneOptions = {}) {
+    if (this.isMuted()) return;
     this.ensureAudioContext();
     if (!this.audioContext) return;
 
@@ -326,6 +368,78 @@ export class SoundEngine {
         delay: 0.145,
         gain: 0.014,
         bend: 1.06,
+      },
+    ]);
+  }
+
+  modeSwitch() {
+    const base = this.pickNote(0);
+    this.playPattern([
+      {
+        frequency: base * 0.8,
+        duration: 0.038,
+        gain: 0.022,
+        type: "triangle",
+        bend: 1.15,
+      },
+      {
+        frequency: base * 1.25,
+        duration: 0.065,
+        delay: 0.032,
+        gain: 0.02,
+        type: "sine",
+        bend: 1.03,
+      },
+    ]);
+  }
+
+  keyTick() {
+    this.playBlip({
+      frequency: 520 + this.randomBetween(-40, 60),
+      duration: 0.022,
+      gain: 0.014,
+      type: "triangle",
+      bend: 0.9,
+    });
+  }
+
+  shutter() {
+    this.playPattern([
+      {
+        frequency: 980,
+        duration: 0.025,
+        gain: 0.032,
+        type: "square",
+        bend: 0.45,
+      },
+      {
+        frequency: 660,
+        duration: 0.06,
+        delay: 0.03,
+        gain: 0.024,
+        type: "triangle",
+        bend: 1.2,
+      },
+    ]);
+  }
+
+  powerChime() {
+    this.playPattern([
+      { frequency: 261.63, duration: 0.09, gain: 0.024, type: "sine" },
+      {
+        frequency: 392.0,
+        duration: 0.11,
+        delay: 0.05,
+        gain: 0.022,
+        type: "triangle",
+      },
+      {
+        frequency: 523.25,
+        duration: 0.16,
+        delay: 0.1,
+        gain: 0.02,
+        type: "sine",
+        bend: 1.04,
       },
     ]);
   }

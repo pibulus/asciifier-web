@@ -26,6 +26,7 @@ export interface AnsiArtGrid {
 
 export type PaletteId =
   | "original"
+  | "asciifier"
   | "softstack-neon"
   | "sunset"
   | "cyber"
@@ -56,6 +57,16 @@ export const ANSI_PALETTES: AnsiPalette[] = [
     glow: "rgba(43, 255, 136, 0.45)",
     swatch: "linear-gradient(135deg, #2BFF88 0%, #38F2FF 100%)",
     mode: "vertical",
+  },
+  {
+    id: "asciifier",
+    name: "ASCIIFIER Sunset",
+    shortName: "Asciifier",
+    stops: ["#FFB482", "#FF8E90", "#FF6B9D", "#DC70B1", "#9E7AD6"],
+    glow: "rgba(255, 107, 157, 0.52)",
+    swatch: "linear-gradient(135deg, #FFB482 0%, #FF6B9D 55%, #9E7AD6 100%)",
+    mode: "vertical",
+    bgTint: "#201024",
   },
   {
     id: "softstack-neon",

@@ -116,7 +116,11 @@ const PRESETS = {
   },
 };
 
-export default function ArciiArcade() {
+interface ArciiArcadeProps {
+  blocked?: boolean;
+}
+
+export default function ArciiArcade({ blocked = false }: ArciiArcadeProps) {
   const [activeGame, setActiveGame] = useState<GameType>("snake");
 
   const selectGame = (game: GameType) => {
@@ -125,71 +129,74 @@ export default function ArciiArcade() {
   };
 
   return (
-    <div class="space-y-6">
-      {/* Sub-Header & Selector */}
+    <div class="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 sm:p-4 space-y-4">
+      {/* In-Panel Terminal Sub-Header & Game Selector */}
       <div
-        class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 border-4 rounded-2xl bg-white shadow-brutal"
-        style="border-color: var(--color-border, #0A0A0A)"
+        class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-3.5 py-2.5 border rounded-xl"
+        style="border-color: var(--crt-border-subtle); background: rgba(255, 255, 255, 0.025);"
       >
-        <div class="flex items-center gap-3">
-          <span class="text-3xl">🕹️</span>
+        <div class="flex items-center gap-2.5">
+          <span
+            class="font-mono font-black text-sm px-2 py-0.5 rounded"
+            style="background: var(--crt-accent); color: #0A0B0F;"
+            aria-hidden="true"
+          >
+            ARCADE
+          </span>
           <div>
-            <h2 class="text-xl font-bold font-mono text-gray-900">
+            <h2
+              class="text-sm sm:text-base font-black font-mono tracking-wider uppercase"
+              style="color: var(--crt-ink, #FFF7EE);"
+            >
               ARCII ARCADE
             </h2>
-            <p class="text-xs font-mono text-gray-500">
-              Retro ASCII fun & cellular wonder
+            <p
+              class="text-[11px] font-mono opacity-70"
+              style="color: var(--crt-ink-muted, #A99FB4);"
+            >
+              Retro ASCII games &amp; cellular automata
             </p>
           </div>
         </div>
 
         <div
-          class="flex gap-2 border-3 rounded-xl overflow-hidden"
-          style="border-color: var(--color-border, #0A0A0A)"
+          class="flex gap-1.5 font-mono text-xs"
+          role="tablist"
+          aria-label="Arcade games"
         >
-          <button
-            type="button"
-            onClick={() => selectGame("snake")}
-            class={`px-4 py-2 font-mono font-bold text-sm transition-all ${
-              activeGame === "snake"
-                ? "bg-yellow-400 text-black shadow-inner"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-          >
-            🐍 SNAKE
-          </button>
-          <div class="w-0.5 bg-black"></div>
-          <button
-            type="button"
-            onClick={() => selectGame("life")}
-            class={`px-4 py-2 font-mono font-bold text-sm transition-all ${
-              activeGame === "life"
-                ? "bg-yellow-400 text-black shadow-inner"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-          >
-            🦠 CONWAY
-          </button>
-          <div class="w-0.5 bg-black"></div>
-          <button
-            type="button"
-            onClick={() => selectGame("tetris")}
-            class={`px-4 py-2 font-mono font-bold text-sm transition-all ${
-              activeGame === "tetris"
-                ? "bg-yellow-400 text-black shadow-inner"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-          >
-            🧱 TETRIS
-          </button>
+          {(
+            [
+              ["snake", "SNAKE"],
+              ["life", "CONWAY LIFE"],
+              ["tetris", "TETRIS"],
+            ] as const
+          ).map(([id, label]) => {
+            const active = activeGame === id;
+            return (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={active}
+                key={id}
+                onClick={() => selectGame(id)}
+                onMouseEnter={() => sounds.hover()}
+                class="flex-1 sm:flex-none px-3 py-1.5 rounded-md border font-black tracking-wide transition-all active:scale-95"
+                style={active
+                  ? "background: var(--crt-accent, #FF6B9D); color: #0A0B0F; border-color: var(--crt-accent, #FF6B9D); box-shadow: 0 0 12px var(--crt-top-bar-glow);"
+                  : "background: rgba(255, 255, 255, 0.03); color: var(--crt-ink, #FFF7EE); border-color: var(--crt-border-subtle);"}
+              >
+                {active ? `▸ ${label}` : label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {activeGame === "snake"
-        ? <SnakeGame />
+        ? <SnakeGame blocked={blocked} />
         : activeGame === "life"
         ? <GameOfLife />
-        : <TetrisGame />}
+        : <TetrisGame blocked={blocked} />}
 
       <style>
         {`
@@ -275,7 +282,7 @@ const TETROMINOES = {
 type PieceType = keyof typeof TETROMINOES;
 const PIECE_TYPES: PieceType[] = ["I", "O", "T", "S", "Z", "J", "L"];
 
-function TetrisGame() {
+function TetrisGame({ blocked = false }: { blocked?: boolean }) {
   const COLS = 10;
   const ROWS = 20;
 
@@ -523,7 +530,15 @@ function TetrisGame() {
   // Keyboard controls
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isPlaying || isGameOver) return;
+      if (blocked || !isPlaying || isGameOver) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" || target.isContentEditable)
+      ) {
+        return;
+      }
 
       switch (e.key) {
         case "ArrowLeft":
@@ -561,7 +576,7 @@ function TetrisGame() {
 
     globalThis.addEventListener("keydown", handleKeyDown);
     return () => globalThis.removeEventListener("keydown", handleKeyDown);
-  }, [isPlaying, isGameOver]);
+  }, [blocked, isPlaying, isGameOver]);
 
   // Tick interval for gravity
   useEffect(() => {
@@ -743,43 +758,43 @@ function TetrisGame() {
 
         {/* Tetris Controller (1 column) */}
         <div
-          class="border-4 rounded-3xl p-5 bg-white shadow-brutal flex flex-col justify-between space-y-4"
-          style="border-color: var(--color-border, #0A0A0A)"
+          class="border rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4"
+          style="border-color: var(--crt-border-subtle); background: rgba(255, 255, 255, 0.025); color: var(--crt-ink, #FFF7EE);"
         >
-          <div class="space-y-3">
-            <h3 class="font-mono font-bold text-lg text-gray-900 border-b-2 pb-1.5">
+          <div class="space-y-2.5">
+            <h3
+              class="font-mono font-black text-sm tracking-widest uppercase border-b pb-1.5"
+              style="border-color: var(--crt-border-subtle); color: var(--crt-secondary, #FFB482);"
+            >
               TETROMINO PAD
             </h3>
-            <p class="text-[11px] font-mono text-gray-500 leading-normal">
+            <p
+              class="text-[11px] font-mono leading-relaxed opacity-80"
+              style="color: var(--crt-ink-muted, #A99FB4);"
+            >
               Steer with{" "}
-              <span class="bg-gray-100 px-1 py-0.5 rounded border font-bold">
+              <kbd class="px-1 py-0.5 rounded border border-white/20 bg-white/5 text-[#FFF7EE] font-bold">
                 A/D
-              </span>{" "}
-              or Left/Right. Rotate with{" "}
-              <span class="bg-gray-100 px-1 py-0.5 rounded border font-bold">
+              </kbd>{" "}
+              or arrows. Rotate{" "}
+              <kbd class="px-1 py-0.5 rounded border border-white/20 bg-white/5 text-[#FFF7EE] font-bold">
                 W
-              </span>
-              /Up. Soft drop with{" "}
-              <span class="bg-gray-100 px-1 py-0.5 rounded border font-bold">
-                S
-              </span>
-              /Down. Hard drop with{" "}
-              <span class="bg-gray-100 px-1 py-0.5 rounded border font-bold">
+              </kbd>
+              /Up. Drop{" "}
+              <kbd class="px-1 py-0.5 rounded border border-white/20 bg-white/5 text-[#FFF7EE] font-bold">
                 SPACE
-              </span>
+              </kbd>
               .
             </p>
           </div>
 
-          {/* Gameboy-style Tactile Controls */}
+          {/* Tactile CRT Pad */}
           <div class="flex flex-col items-center gap-4 py-2 select-none">
-            <div class="flex items-center justify-between gap-6 w-full max-w-[280px] mx-auto">
-              {/* Left: Classic D-Pad Cross */}
+            <div class="flex items-center justify-between gap-6 w-full max-w-[260px] mx-auto">
               <div
-                class="relative w-24 h-24 flex items-center justify-center bg-gray-200 rounded-full border-3 shadow-inner"
-                style="border-color: var(--color-border, #0A0A0A)"
+                class="relative w-24 h-24 flex items-center justify-center rounded-full border-2"
+                style="background: rgba(255, 255, 255, 0.04); border-color: var(--crt-border-subtle);"
               >
-                {/* LEFT button */}
                 <button
                   type="button"
                   onTouchStart={(e) => {
@@ -789,11 +804,11 @@ function TetrisGame() {
                   onClick={() => movePiece(-1, 0)}
                   disabled={!isPlaying}
                   aria-label="Move Left"
-                  class="absolute left-0 w-8 h-8 bg-gray-800 text-white disabled:bg-gray-300 disabled:text-gray-500 border-2 border-black rounded-l flex items-center justify-center active:scale-90 font-bold text-xs"
+                  class="absolute left-0 w-8 h-8 border rounded-l flex items-center justify-center active:scale-90 font-bold text-xs disabled:opacity-35"
+                  style="background: rgba(255, 180, 130, 0.16); color: var(--crt-ink); border-color: var(--crt-border-subtle);"
                 >
                   ◀
                 </button>
-                {/* RIGHT button */}
                 <button
                   type="button"
                   onTouchStart={(e) => {
@@ -803,11 +818,11 @@ function TetrisGame() {
                   onClick={() => movePiece(1, 0)}
                   disabled={!isPlaying}
                   aria-label="Move Right"
-                  class="absolute right-0 w-8 h-8 bg-gray-800 text-white disabled:bg-gray-300 disabled:text-gray-500 border-2 border-black rounded-r flex items-center justify-center active:scale-90 font-bold text-xs"
+                  class="absolute right-0 w-8 h-8 border rounded-r flex items-center justify-center active:scale-90 font-bold text-xs disabled:opacity-35"
+                  style="background: rgba(255, 180, 130, 0.16); color: var(--crt-ink); border-color: var(--crt-border-subtle);"
                 >
                   ▶
                 </button>
-                {/* DOWN button (Soft Drop) */}
                 <button
                   type="button"
                   onTouchStart={(e) => {
@@ -817,14 +832,17 @@ function TetrisGame() {
                   onClick={() => movePiece(0, 1)}
                   disabled={!isPlaying}
                   aria-label="Soft Drop"
-                  class="absolute bottom-0 w-8 h-8 bg-gray-800 text-white disabled:bg-gray-300 disabled:text-gray-500 border-2 border-black rounded-b flex items-center justify-center active:scale-90 font-bold text-xs"
+                  class="absolute bottom-0 w-8 h-8 border rounded-b flex items-center justify-center active:scale-90 font-bold text-xs disabled:opacity-35"
+                  style="background: rgba(255, 180, 130, 0.16); color: var(--crt-ink); border-color: var(--crt-border-subtle);"
                 >
                   ▼
                 </button>
-                <div class="w-8 h-8 bg-gray-800 border-x-2 border-black"></div>
+                <div
+                  class="w-7 h-7 rounded-full border"
+                  style="background: rgba(0, 0, 0, 0.5); border-color: var(--crt-border-subtle);"
+                />
               </div>
 
-              {/* Right: Gameboy A/B Action Buttons */}
               <div class="flex gap-3 items-center">
                 <div class="flex flex-col items-center">
                   <button
@@ -836,11 +854,12 @@ function TetrisGame() {
                     onClick={hardDrop}
                     disabled={!isPlaying}
                     aria-label="Hard Drop"
-                    class="w-10 h-10 bg-red-500 hover:bg-red-400 disabled:bg-gray-300 border-3 border-black rounded-full flex items-center justify-center shadow active:scale-90 text-white font-black text-[10px]"
+                    class="w-10 h-10 border-2 rounded-full flex items-center justify-center active:scale-90 font-black text-xs disabled:opacity-35"
+                    style="background: var(--crt-secondary, #FFB482); color: #0A0B0F; border-color: var(--crt-secondary, #FFB482);"
                   >
                     B
                   </button>
-                  <span class="text-[8px] font-mono font-bold mt-1 text-gray-400">
+                  <span class="text-[9px] font-mono font-bold mt-1 opacity-65">
                     DROP
                   </span>
                 </div>
@@ -854,11 +873,12 @@ function TetrisGame() {
                     onClick={rotatePiece}
                     disabled={!isPlaying}
                     aria-label="Rotate"
-                    class="w-12 h-12 bg-red-600 hover:bg-red-500 disabled:bg-gray-300 border-3 border-black rounded-full flex items-center justify-center shadow active:scale-90 text-white font-black text-xs"
+                    class="w-12 h-12 border-2 rounded-full flex items-center justify-center active:scale-90 font-black text-xs disabled:opacity-35"
+                    style="background: var(--crt-accent, #FF6B9D); color: #0A0B0F; border-color: var(--crt-accent, #FF6B9D); box-shadow: 0 0 14px var(--crt-top-bar-glow);"
                   >
                     A
                   </button>
-                  <span class="text-[8px] font-mono font-bold mt-1 text-gray-400">
+                  <span class="text-[9px] font-mono font-bold mt-1 opacity-65">
                     ROTATE
                   </span>
                 </div>
@@ -874,10 +894,10 @@ function TetrisGame() {
                 e.preventDefault();
                 startGame();
               }}
-              class="w-full py-3.5 border-4 rounded-2xl font-mono font-black text-sm shadow-brutal hover:shadow-brutal-lg hover:-translate-y-1 transition-all bg-yellow-400 text-black"
-              style="border-color: var(--color-border, #0A0A0A)"
+              class="w-full py-3 border-2 rounded-xl font-mono font-black text-xs sm:text-sm tracking-wider uppercase transition-all active:scale-95"
+              style="background: var(--crt-accent, #FF6B9D); color: #0A0B0F; border-color: var(--crt-accent, #FF6B9D); box-shadow: 0 0 18px var(--crt-top-bar-glow);"
             >
-              {isGameOver ? "RETRY MISSION 🔁" : "START MISSION 🎮"}
+              {isGameOver ? "▸ RETRY MISSION" : "▸ START TETRIS"}
             </button>
           )}
         </div>
@@ -889,7 +909,7 @@ function TetrisGame() {
 // ===================================================================
 // SNAKE GAME ISLAND
 // ===================================================================
-function SnakeGame() {
+function SnakeGame({ blocked = false }: { blocked?: boolean }) {
   const COLS = 28;
   const ROWS = 16;
   const INITIAL_SPEED = 140;
@@ -949,7 +969,15 @@ function SnakeGame() {
   // Keyboard controls
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isPlaying || isGameOver) return;
+      if (blocked || !isPlaying || isGameOver) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" || target.isContentEditable)
+      ) {
+        return;
+      }
 
       const currentDir = directionRef.current;
       let newDir = { ...currentDir };
@@ -992,7 +1020,7 @@ function SnakeGame() {
 
     globalThis.addEventListener("keydown", handleKeyDown);
     return () => globalThis.removeEventListener("keydown", handleKeyDown);
-  }, [isPlaying, isGameOver]);
+  }, [blocked, isPlaying, isGameOver]);
 
   // Spawn Food
   const spawnFood = (currentSnake: { x: number; y: number }[]) => {
@@ -1266,29 +1294,34 @@ function SnakeGame() {
 
         {/* Controller Pad (Right Column) */}
         <div
-          class="border-4 rounded-3xl p-6 bg-white shadow-brutal flex flex-col justify-between space-y-6"
-          style="border-color: var(--color-border, #0A0A0A)"
+          class="border rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-5"
+          style="border-color: var(--crt-border-subtle); background: rgba(255, 255, 255, 0.025); color: var(--crt-ink, #FFF7EE);"
         >
-          <div class="space-y-4">
-            <h3 class="font-mono font-bold text-lg text-gray-900 border-b-2 pb-2">
+          <div class="space-y-2.5">
+            <h3
+              class="font-mono font-black text-sm tracking-widest uppercase border-b pb-1.5"
+              style="border-color: var(--crt-border-subtle); color: var(--crt-secondary, #FFB482);"
+            >
               CONTROLLER
             </h3>
-            <p class="text-xs font-mono text-gray-500 leading-relaxed">
-              Use{" "}
-              <span class="bg-gray-100 px-1.5 py-0.5 rounded border font-bold">
+            <p
+              class="text-[11px] font-mono leading-relaxed opacity-80"
+              style="color: var(--crt-ink-muted, #A99FB4);"
+            >
+              Steer with{" "}
+              <kbd class="px-1.5 py-0.5 rounded border border-white/20 bg-white/5 text-[#FFF7EE] font-bold">
                 W A S D
-              </span>{" "}
-              or arrow keys on your keyboard, or the touch controls below.
+              </kbd>{" "}
+              or arrow keys, or tap the D-pad below.
             </p>
           </div>
 
-          {/* Tactile D-pad */}
-          <div class="flex justify-center py-4">
+          {/* Tactile CRT D-pad */}
+          <div class="flex justify-center py-2">
             <div
-              class="relative w-40 h-40 bg-gray-200 rounded-full border-4 shadow-brutal flex items-center justify-center select-none"
-              style="border-color: var(--color-border, #0A0A0A)"
+              class="relative w-36 h-36 rounded-full border-2 flex items-center justify-center select-none"
+              style="background: rgba(255, 255, 255, 0.04); border-color: var(--crt-border-subtle);"
             >
-              {/* UP button */}
               <button
                 type="button"
                 onClick={() => steer({ x: 0, y: -1 })}
@@ -1298,12 +1331,11 @@ function SnakeGame() {
                 }}
                 disabled={!isPlaying}
                 aria-label="Steer Up"
-                class="absolute top-1 w-12 h-12 bg-yellow-400 hover:bg-yellow-300 disabled:bg-gray-300 border-3 font-bold rounded-xl flex items-center justify-center transition-all active:scale-90"
-                style="border-color: var(--color-border, #0A0A0A)"
+                class="absolute top-1.5 w-11 h-11 border font-bold rounded-xl flex items-center justify-center transition-all active:scale-90 disabled:opacity-35"
+                style="background: rgba(255, 180, 130, 0.2); color: var(--crt-ink); border-color: var(--crt-secondary);"
               >
                 ▲
               </button>
-              {/* DOWN button */}
               <button
                 type="button"
                 onClick={() => steer({ x: 0, y: 1 })}
@@ -1313,12 +1345,11 @@ function SnakeGame() {
                 }}
                 disabled={!isPlaying}
                 aria-label="Steer Down"
-                class="absolute bottom-1 w-12 h-12 bg-yellow-400 hover:bg-yellow-300 disabled:bg-gray-300 border-3 font-bold rounded-xl flex items-center justify-center transition-all active:scale-90"
-                style="border-color: var(--color-border, #0A0A0A)"
+                class="absolute bottom-1.5 w-11 h-11 border font-bold rounded-xl flex items-center justify-center transition-all active:scale-90 disabled:opacity-35"
+                style="background: rgba(255, 180, 130, 0.2); color: var(--crt-ink); border-color: var(--crt-secondary);"
               >
                 ▼
               </button>
-              {/* LEFT button */}
               <button
                 type="button"
                 onClick={() => steer({ x: -1, y: 0 })}
@@ -1328,12 +1359,11 @@ function SnakeGame() {
                 }}
                 disabled={!isPlaying}
                 aria-label="Steer Left"
-                class="absolute left-1 w-12 h-12 bg-yellow-400 hover:bg-yellow-300 disabled:bg-gray-300 border-3 font-bold rounded-xl flex items-center justify-center transition-all active:scale-90"
-                style="border-color: var(--color-border, #0A0A0A)"
+                class="absolute left-1.5 w-11 h-11 border font-bold rounded-xl flex items-center justify-center transition-all active:scale-90 disabled:opacity-35"
+                style="background: rgba(255, 180, 130, 0.2); color: var(--crt-ink); border-color: var(--crt-secondary);"
               >
                 ◀
               </button>
-              {/* RIGHT button */}
               <button
                 type="button"
                 onClick={() => steer({ x: 1, y: 0 })}
@@ -1343,17 +1373,18 @@ function SnakeGame() {
                 }}
                 disabled={!isPlaying}
                 aria-label="Steer Right"
-                class="absolute right-1 w-12 h-12 bg-yellow-400 hover:bg-yellow-300 disabled:bg-gray-300 border-3 font-bold rounded-xl flex items-center justify-center transition-all active:scale-90"
-                style="border-color: var(--color-border, #0A0A0A)"
+                class="absolute right-1.5 w-11 h-11 border font-bold rounded-xl flex items-center justify-center transition-all active:scale-90 disabled:opacity-35"
+                style="background: rgba(255, 180, 130, 0.2); color: var(--crt-ink); border-color: var(--crt-secondary);"
               >
                 ▶
               </button>
-              <div class="w-8 h-8 rounded-full bg-gray-700 border-2 border-black">
-              </div>
+              <div
+                class="w-7 h-7 rounded-full border"
+                style="background: rgba(0, 0, 0, 0.5); border-color: var(--crt-border-subtle);"
+              />
             </div>
           </div>
 
-          {/* Start Game buttons */}
           {!isPlaying && (
             <button
               type="button"
@@ -1362,10 +1393,10 @@ function SnakeGame() {
                 e.preventDefault();
                 startGame();
               }}
-              class="w-full py-4 border-4 rounded-2xl font-mono font-black text-sm shadow-brutal hover:shadow-brutal-lg hover:-translate-y-1 transition-all bg-yellow-400 text-black"
-              style="border-color: var(--color-border, #0A0A0A)"
+              class="w-full py-3 border-2 rounded-xl font-mono font-black text-xs sm:text-sm tracking-wider uppercase transition-all active:scale-95"
+              style="background: var(--crt-accent, #FF6B9D); color: #0A0B0F; border-color: var(--crt-accent, #FF6B9D); box-shadow: 0 0 18px var(--crt-top-bar-glow);"
             >
-              {isGameOver ? "RETRY MISSION 🔁" : "START MISSION 🎮"}
+              {isGameOver ? "▸ RETRY SNAKE" : "▸ START SNAKE"}
             </button>
           )}
         </div>
@@ -1689,74 +1720,55 @@ function GameOfLife() {
 
         {/* Control panel (Right Column) */}
         <div
-          class="border-4 rounded-3xl p-5 bg-white shadow-brutal flex flex-col justify-between space-y-4"
-          style="border-color: var(--color-border, #0A0A0A)"
+          class="border rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4"
+          style="border-color: var(--crt-border-subtle); background: rgba(255, 255, 255, 0.025); color: var(--crt-ink, #FFF7EE);"
         >
-          <div class="space-y-4">
-            <h3 class="font-mono font-bold text-lg text-gray-900 border-b-2 pb-2">
+          <div class="space-y-2.5">
+            <h3
+              class="font-mono font-black text-sm tracking-widest uppercase border-b pb-1.5"
+              style="border-color: var(--crt-border-subtle); color: var(--crt-secondary, #FFB482);"
+            >
               CELL LIFE LAB
             </h3>
-            <p class="text-xs font-mono text-gray-500 leading-relaxed">
-              Click on cells in the grid to flip their state between alive and
-              dead. Start the simulation to watch them evolve based on Conway's
-              Rules.
+            <p
+              class="text-[11px] font-mono leading-relaxed opacity-80"
+              style="color: var(--crt-ink-muted, #A99FB4);"
+            >
+              Tap grid cells to toggle alive/dead, pick a seed pattern, and run
+              Conway&apos;s simulation.
             </p>
           </div>
 
-          {/* Presets and options */}
-          <div class="space-y-3">
-            <h4 class="font-mono text-xs font-bold text-gray-700 uppercase tracking-wider">
-              🔬 ECOLOGICAL PRESETS
+          <div class="space-y-2.5">
+            <h4
+              class="font-mono text-[10px] font-black uppercase tracking-widest"
+              style="color: var(--crt-cyan, #6EE7F9);"
+            >
+              SEED PATTERNS
             </h4>
-            <div class="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => loadPreset("glider")}
-                onTouchStart={(e) => {
-                  e.preventDefault();
-                  loadPreset("glider");
-                }}
-                class="px-2.5 py-2 text-left font-mono text-xs font-bold border-2 rounded-xl bg-gray-50 hover:bg-gray-100 transition-all hover:scale-[1.02]"
-                style="border-color: var(--color-border, #0A0A0A)"
-              >
-                🚀 Glider
-              </button>
-              <button
-                type="button"
-                onClick={() => loadPreset("pulsar")}
-                onTouchStart={(e) => {
-                  e.preventDefault();
-                  loadPreset("pulsar");
-                }}
-                class="px-2.5 py-2 text-left font-mono text-xs font-bold border-2 rounded-xl bg-gray-50 hover:bg-gray-100 transition-all hover:scale-[1.02]"
-                style="border-color: var(--color-border, #0A0A0A)"
-              >
-                💥 Pulsar
-              </button>
-              <button
-                type="button"
-                onClick={() => loadPreset("beacon")}
-                onTouchStart={(e) => {
-                  e.preventDefault();
-                  loadPreset("beacon");
-                }}
-                class="px-2.5 py-2 text-left font-mono text-xs font-bold border-2 rounded-xl bg-gray-50 hover:bg-gray-100 transition-all hover:scale-[1.02]"
-                style="border-color: var(--color-border, #0A0A0A)"
-              >
-                📟 Beacon
-              </button>
-              <button
-                type="button"
-                onClick={() => loadPreset("gosper")}
-                onTouchStart={(e) => {
-                  e.preventDefault();
-                  loadPreset("gosper");
-                }}
-                class="px-2.5 py-2 text-left font-mono text-xs font-bold border-2 rounded-xl bg-gray-50 hover:bg-gray-100 transition-all hover:scale-[1.02]"
-                style="border-color: var(--color-border, #0A0A0A)"
-              >
-                🔫 Glider Gun
-              </button>
+            <div class="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  ["glider", "GLIDER"],
+                  ["pulsar", "PULSAR"],
+                  ["beacon", "BEACON"],
+                  ["gosper", "GLIDER GUN"],
+                ] as const
+              ).map(([presetKey, label]) => (
+                <button
+                  type="button"
+                  key={presetKey}
+                  onClick={() => loadPreset(presetKey)}
+                  onTouchStart={(e) => {
+                    e.preventDefault();
+                    loadPreset(presetKey);
+                  }}
+                  class="px-2.5 py-2 text-left font-mono text-[11px] font-bold border rounded-lg transition-all hover:bg-white/10 active:scale-95"
+                  style="border-color: var(--crt-border-subtle); background: rgba(255, 255, 255, 0.03); color: var(--crt-ink);"
+                >
+                  ▸ {label}
+                </button>
+              ))}
             </div>
 
             <button
@@ -1766,24 +1778,30 @@ function GameOfLife() {
                 e.preventDefault();
                 handleRandomize();
               }}
-              class="w-full mt-2 py-3 border-4 rounded-2xl font-mono font-black text-xs shadow-brutal hover:shadow-brutal-lg hover:-translate-y-1 transition-all bg-yellow-400 text-black flex items-center justify-center gap-2"
-              style="border-color: var(--color-border, #0A0A0A)"
+              class="w-full mt-1 py-2.5 border-2 rounded-xl font-mono font-black text-xs tracking-wider uppercase transition-all active:scale-95"
+              style="background: var(--crt-secondary, #FFB482); color: #0A0B0F; border-color: var(--crt-secondary, #FFB482);"
             >
-              <span>🎲 RANDOM POPULATION</span>
+              ▸ RANDOM POPULATION
             </button>
           </div>
 
-          <div class="border-t border-gray-200 pt-3">
-            <h4 class="font-mono text-[10px] font-bold text-gray-400 uppercase">
-              THE LAWS:
+          <div
+            class="border-t pt-3"
+            style="border-color: var(--crt-border-subtle);"
+          >
+            <h4
+              class="font-mono text-[10px] font-black uppercase tracking-wider opacity-70"
+              style="color: var(--crt-secondary);"
+            >
+              THE LAWS
             </h4>
-            <ul class="list-disc pl-4 font-mono text-[9px] text-gray-500 space-y-1 mt-1 leading-normal">
-              <li>Any live cell with 2 or 3 live neighbours survives.</li>
-              <li>
-                Any dead cell with exactly 3 live neighbours becomes a live
-                cell.
-              </li>
-              <li>All other live cells die in the next generation.</li>
+            <ul
+              class="list-disc pl-4 font-mono text-[10px] space-y-1 mt-1 leading-normal opacity-75"
+              style="color: var(--crt-ink-muted);"
+            >
+              <li>Live cell with 2 or 3 neighbours survives.</li>
+              <li>Dead cell with 3 neighbours sparks to life.</li>
+              <li>All other cells fade in the next tick.</li>
             </ul>
           </div>
         </div>

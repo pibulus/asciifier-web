@@ -1,5 +1,5 @@
 // ===================================================================
-// MULTI-FORMAT COPY MENU
+// MULTI-FORMAT COPY MENU (Terminal-Native + Legacy Brutal Support)
 // ===================================================================
 // One-click split copy menu supporting Plain Text, HTML, PNG Image,
 // Discord Colored ANSI (```ansi), Bash Script (echo -e), and Python.
@@ -66,6 +66,7 @@ interface CopyMenuProps {
   align?: "left" | "right";
   openUp?: boolean;
   glow?: boolean;
+  variant?: "terminal" | "brutal";
 }
 
 export function CopyMenu({
@@ -78,9 +79,12 @@ export function CopyMenu({
   align = "right",
   openUp = false,
   glow = true,
+  variant = "terminal",
 }: CopyMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [copiedTag, setCopiedTag] = useState<string | null>(null);
+  const [focusIdx, setFocusIdx] = useState(0);
+  const [menuMaxHeight, setMenuMaxHeight] = useState(380);
   const rootRef = useRef<HTMLDivElement>(null);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -93,22 +97,50 @@ export function CopyMenu({
   useEffect(() => {
     if (!isOpen) return;
 
+    // Dynamically clamp dropdown height to remaining headroom inside the CRT panel
+    if (rootRef.current) {
+      const rect = rootRef.current.getBoundingClientRect();
+      const headroom = openUp
+        ? rect.top - 72
+        : (globalThis.innerHeight || 700) - rect.bottom - 32;
+      setMenuMaxHeight(Math.max(150, Math.min(380, Math.floor(headroom))));
+    }
+
     const handlePointerDown = (event: MouseEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsOpen(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setIsOpen(false);
+      } else if (event.key === "ArrowDown") {
+        event.preventDefault();
+        event.stopPropagation();
+        setFocusIdx((i) => (i + 1) % COPY_OPTIONS.length);
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        event.stopPropagation();
+        setFocusIdx(
+          (i) => (i - 1 + COPY_OPTIONS.length) % COPY_OPTIONS.length,
+        );
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        event.stopPropagation();
+        const opt = COPY_OPTIONS[focusIdx];
+        if (opt) runCopy(opt.format, opt.tag);
+      }
     };
 
     document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown, true);
     return () => {
       document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [isOpen]);
+  }, [isOpen, focusIdx, openUp]);
 
   const runCopy = async (format: CopyFormat, tag: string) => {
     setIsOpen(false);
@@ -132,38 +164,51 @@ export function CopyMenu({
     }
   };
 
-  const buttonClasses = compact
-    ? "px-2.5 py-1.5 text-xs border-2 rounded-lg"
-    : "px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm border-3 sm:border-4 rounded-xl sm:rounded-2xl shadow-brutal-lg hover:shadow-brutal-xl hover:-translate-y-0.5";
+  const isTerminal = variant === "terminal";
 
-  const triggerClasses = compact
+  const buttonClasses = isTerminal
+    ? compact
+      ? "px-2 py-1 text-[10px] sm:text-[11px] min-h-[28px] border rounded-l-md"
+      : "px-2.5 py-1.5 text-[11px] sm:text-xs min-h-[32px] border rounded-l-md"
+    : compact
+    ? "px-2.5 py-1.5 text-xs border-2 rounded-l-lg"
+    : "px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm border-3 sm:border-4 rounded-l-xl sm:rounded-l-2xl shadow-brutal-lg hover:shadow-brutal-xl hover:-translate-y-0.5";
+
+  const triggerClasses = isTerminal
+    ? compact
+      ? "px-1.5 py-1 text-[10px] sm:text-[11px] min-h-[28px] border border-l-0 rounded-r-md"
+      : "px-2 py-1.5 text-[11px] sm:text-xs min-h-[32px] border border-l-0 rounded-r-md"
+    : compact
     ? "px-2 py-1.5 text-xs border-2 border-l-0 rounded-r-lg"
     : "px-3 py-2.5 sm:px-3.5 sm:py-3 text-xs sm:text-sm border-3 sm:border-4 border-l-0 rounded-r-xl sm:rounded-r-2xl shadow-brutal-lg hover:shadow-brutal-xl hover:-translate-y-0.5";
 
-  const activeStyle = copiedTag
+  const activeStyle = isTerminal
+    ? copiedTag
+      ? "background-color: #2BFF88; color: #0A0B0F; border-color: #2BFF88; box-shadow: 0 0 12px rgba(43, 255, 136, 0.35);"
+      : "background-color: var(--crt-accent, #FF6B9D); color: #0A0B0F; border-color: var(--crt-accent, #FF6B9D); box-shadow: 0 0 12px var(--crt-accent-soft, rgba(255, 107, 157, 0.35));"
+    : copiedTag
     ? "background-color: #4ADE80; color: #1E1714; border-color: var(--color-border, #1E1714);"
     : "background-color: var(--color-accent, #FF4FA3); color: #1E1714; border-color: var(--color-border, #1E1714);";
 
   return (
     <div class="relative inline-flex" ref={rootRef}>
-      {/* Primary quick-copy button (Plain text) */}
       <button
         type="button"
         onClick={() => runCopy("plain", "COPIED")}
         onMouseEnter={() => sounds.hover()}
-        class={`${buttonClasses} rounded-r-none font-mono font-black transition-all active:scale-95`}
+        class={`${buttonClasses} font-mono font-black tracking-wide transition-all active:scale-95`}
         style={activeStyle}
         title="Copy plain text"
       >
         {copiedTag ? `✓ ${copiedTag}` : "COPY"}
       </button>
 
-      {/* Split chevron to open multi-format menu */}
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           sounds.click();
+          setFocusIdx(0);
           setIsOpen((prev) => !prev);
         }}
         onMouseEnter={() => sounds.hover()}
@@ -185,45 +230,80 @@ export function CopyMenu({
       {isOpen && (
         <div
           role="menu"
-          class={`absolute z-50 w-72 border-3 rounded-2xl shadow-brutal-lg overflow-hidden animate-dropdown-open ${
+          class={`absolute z-[115] w-68 sm:w-72 border-2 rounded-xl overflow-hidden animate-dropdown-open ${
             align === "right" ? "right-0" : "left-0"
           } ${openUp ? "bottom-full mb-2" : "top-full mt-2"}`}
-          style="background-color: var(--color-base-solid, #FFFEF7); border-color: var(--color-border, #1E1714);"
+          style={isTerminal
+            ? "background-color: var(--crt-screen-bg, #0A0B0F); border-color: var(--crt-accent, #FF6B9D); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), 0 0 22px var(--crt-accent-soft);"
+            : "background-color: var(--color-base-solid, #FFFEF7); border-color: var(--color-border, #1E1714);"}
         >
           <div
-            class="px-3.5 py-2 border-b-2 font-mono text-[10px] font-black uppercase tracking-wider flex items-center justify-between"
-            style="background-color: var(--color-secondary, #FBF1E4); border-color: var(--color-border, #1E1714); color: var(--color-text, #1E1714);"
+            class="px-3 py-2 border-b font-mono text-[10px] font-black uppercase tracking-wider flex items-center justify-between"
+            style={isTerminal
+              ? "background-color: rgba(255, 255, 255, 0.04); border-color: var(--crt-border-subtle); color: var(--crt-secondary, #FFB482);"
+              : "background-color: var(--color-secondary, #FBF1E4); border-color: var(--color-border, #1E1714); color: var(--color-text, #1E1714);"}
           >
-            <span>Copy Format</span>
-            <span class="opacity-60">6 modes</span>
+            <span>EXPORT FORMAT</span>
+            <span class="opacity-65">6 MODES</span>
           </div>
-          <div class="p-1.5 space-y-1 max-h-80 overflow-y-auto house-scrollbar">
-            {COPY_OPTIONS.map((opt) => (
-              <button
-                type="button"
-                key={opt.format}
-                role="menuitem"
-                onClick={() => runCopy(opt.format, opt.tag)}
-                onMouseEnter={() => sounds.hover()}
-                class="w-full text-left px-3 py-2 rounded-xl transition-all hover:translate-x-0.5 flex items-start justify-between gap-2 group copy-menu-item"
-                style="color: var(--color-text, #1E1714);"
-              >
-                <div class="min-w-0">
-                  <div class="font-mono font-black text-xs sm:text-sm leading-tight">
-                    {opt.title}
-                  </div>
-                  <div class="font-mono text-[10px] opacity-65 leading-snug mt-0.5">
-                    {opt.hint}
-                  </div>
-                </div>
-                <span
-                  class="px-1.5 py-0.5 rounded-md border-2 font-mono text-[10px] font-black flex-shrink-0 mt-0.5"
-                  style="background-color: var(--color-secondary, #FBF1E4); border-color: var(--color-border, #1E1714); color: var(--color-text, #1E1714);"
+          <div
+            class="p-1.5 space-y-0.5 overflow-y-auto custom-scrollbar"
+            style={`max-height: ${menuMaxHeight}px;`}
+          >
+            {COPY_OPTIONS.map((opt, idx) => {
+              const isFocus = idx === focusIdx;
+              return (
+                <button
+                  type="button"
+                  key={opt.format}
+                  role="menuitem"
+                  onClick={() => runCopy(opt.format, opt.tag)}
+                  onMouseEnter={() => {
+                    setFocusIdx(idx);
+                    sounds.hover();
+                  }}
+                  class="w-full text-left px-2.5 py-1.5 rounded-lg transition-all flex items-start justify-between gap-2"
+                  style={isTerminal
+                    ? isFocus
+                      ? "background-color: var(--crt-accent, #FF6B9D); color: #0A0B0F;"
+                      : "background-color: transparent; color: var(--crt-ink, #FFF7EE);"
+                    : "color: var(--color-text, #1E1714);"}
                 >
-                  {opt.tag}
-                </span>
-              </button>
-            ))}
+                  <div class="min-w-0 flex items-start gap-1.5">
+                    {isTerminal && (
+                      <span
+                        class="font-mono font-black text-xs mt-0.5 w-2.5 shrink-0"
+                        aria-hidden="true"
+                      >
+                        {isFocus ? "▸" : " "}
+                      </span>
+                    )}
+                    <div class="min-w-0">
+                      <div class="font-mono font-black text-xs leading-tight">
+                        {opt.title}
+                      </div>
+                      <div
+                        class={`font-mono text-[10px] leading-snug mt-0.5 ${
+                          isFocus && isTerminal ? "opacity-80" : "opacity-60"
+                        }`}
+                      >
+                        {opt.hint}
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    class="px-1.5 py-0.5 rounded border font-mono text-[10px] font-black shrink-0 mt-0.5"
+                    style={isTerminal
+                      ? isFocus
+                        ? "background: rgba(10, 11, 15, 0.22); border-color: rgba(10, 11, 15, 0.35); color: #0A0B0F;"
+                        : "background: rgba(255, 255, 255, 0.05); border-color: var(--crt-border-subtle); color: var(--crt-secondary, #FFB482);"
+                      : "background-color: var(--color-secondary, #FBF1E4); border-color: var(--color-border, #1E1714); color: var(--color-text, #1E1714);"}
+                  >
+                    {opt.tag}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

@@ -11,18 +11,10 @@ import * as $api_random_ascii_art from "./routes/api/random-ascii-art.ts";
 import * as $index from "./routes/index.tsx";
 import * as $thanks from "./routes/thanks.tsx";
 import * as $AboutModal from "./islands/AboutModal.tsx";
-import * as $ArciiArcade from "./islands/ArciiArcade.tsx";
-import * as $AsciiGallery from "./islands/AsciiGallery.tsx";
-import * as $Dropzone from "./islands/Dropzone.tsx";
+import * as $AsciifierTerminal from "./islands/AsciifierTerminal.tsx";
 import * as $HistoryModal from "./islands/HistoryModal.tsx";
 import * as $KofiModal from "./islands/KofiModal.tsx";
-import * as $TabSwitcher from "./islands/TabSwitcher.tsx";
-import * as $TabsIsland from "./islands/TabsIsland.tsx";
-import * as $TextToAscii from "./islands/TextToAscii.tsx";
 import * as $ThanksPage from "./islands/ThanksPage.tsx";
-import * as $ThemeIsland from "./islands/ThemeIsland.tsx";
-import * as $WelcomeChecker from "./islands/WelcomeChecker.tsx";
-import * as $WelcomeModal from "./islands/WelcomeModal.tsx";
 import type { Manifest } from "$fresh/server.ts";
 
 const manifest = {
@@ -38,18 +30,10 @@ const manifest = {
   },
   islands: {
     "./islands/AboutModal.tsx": $AboutModal,
-    "./islands/ArciiArcade.tsx": $ArciiArcade,
-    "./islands/AsciiGallery.tsx": $AsciiGallery,
-    "./islands/Dropzone.tsx": $Dropzone,
+    "./islands/AsciifierTerminal.tsx": $AsciifierTerminal,
     "./islands/HistoryModal.tsx": $HistoryModal,
     "./islands/KofiModal.tsx": $KofiModal,
-    "./islands/TabSwitcher.tsx": $TabSwitcher,
-    "./islands/TabsIsland.tsx": $TabsIsland,
-    "./islands/TextToAscii.tsx": $TextToAscii,
     "./islands/ThanksPage.tsx": $ThanksPage,
-    "./islands/ThemeIsland.tsx": $ThemeIsland,
-    "./islands/WelcomeChecker.tsx": $WelcomeChecker,
-    "./islands/WelcomeModal.tsx": $WelcomeModal,
   },
   baseUrl: import.meta.url,
 } satisfies Manifest;

@@ -503,13 +503,17 @@ export async function downloadPNG(
   analytics.trackExport("png");
 
   try {
-    if (grid && grid.cells.length > 0) {
-      const blob = await renderGridToPngBlob(grid, { glow });
-      if (blob) {
-        await shareOrDownloadBlob(blob, `${filename}.png`);
-        sounds.success();
-        return;
+    if (grid !== undefined) {
+      if (grid && grid.cells.length > 0) {
+        const blob = await renderGridToPngBlob(grid, { glow });
+        if (blob) {
+          await shareOrDownloadBlob(blob, `${filename}.png`);
+          sounds.success();
+          return;
+        }
       }
+      sounds.error();
+      return;
     }
 
     const asciiElement = document.querySelector(

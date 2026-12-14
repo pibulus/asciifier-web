@@ -3,20 +3,61 @@
 @tailwind utilities;
 
 /* Custom font loading */
-@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600;700;800&display=swap");
 
-/* Root variables for theming — Soft Neo Toybrut + Hexbloop Glow */
+/* Root variables for theming — Soft Neo Toybrut + Signature Mockup CRT */
 :root {
   --color-base: #fffef7;
   --color-base-solid: #fffef7;
   --color-base-gradient: linear-gradient(145deg, #fffef7 0%, #fdf6ec 100%);
   --color-secondary: #fbf1e4;
-  --color-accent: #ff4fa3;
+  --color-accent: #ff6b9d;
   --color-text: #1e1714;
   --color-border: #1e1714;
-  --stage-glow: rgba(255, 79, 163, 0.36);
-  --chromatic-a: rgba(255, 79, 163, 0.32);
-  --chromatic-b: rgba(56, 242, 255, 0.28);
+  --stage-glow: rgba(255, 107, 157, 0.45);
+  --chromatic-a: rgba(255, 107, 157, 0.35);
+  --chromatic-b: rgba(110, 231, 249, 0.3);
+
+  /* Unified CRT Terminal Panel Tokens (Default: Sunset Paper Mockup) */
+  --crt-outer-a: #fcfbf7;
+  --crt-outer-b: #eeebe5;
+  --crt-bezel: linear-gradient(
+    135deg,
+    #ffb081 0%,
+    #ff8094 34%,
+    #ff6b9d 56%,
+    #dc70b1 78%,
+    #9e7ad6 100%
+  );
+  --crt-bezel-shadow:
+    10px 10px 0 rgba(30, 23, 20, 0.11),
+    0 22px 54px rgba(30, 23, 20, 0.16);
+  --crt-screen-bg: #0a0b0f;
+  --crt-screen-radial: radial-gradient(
+    100% 70% at 50% 0%,
+    rgba(255, 107, 157, 0.08) 0%,
+    rgba(158, 122, 214, 0.03) 48%,
+    #0a0b0f 100%
+  );
+  --crt-top-bar: #ff6b9d;
+  --crt-top-bar-glow: rgba(255, 107, 157, 0.5);
+  --crt-bot-bar: #ffb482;
+  --crt-bot-bar-glow: rgba(255, 180, 130, 0.48);
+  --crt-accent: #ff6b9d;
+  --crt-accent-soft: rgba(255, 107, 157, 0.18);
+  --crt-secondary: #ffb482;
+  --crt-cyan: #6ee7f9;
+  --crt-ink: #fff7ee;
+  --crt-ink-muted: #a99fb4;
+  --crt-border-subtle: rgba(255, 180, 130, 0.22);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overscroll-behavior: none;
+  background-color: var(--crt-outer-a, #fcfbf7);
 }
 
 body,
@@ -43,11 +84,217 @@ kbd,
   font-family: "JetBrains Mono", "Courier New", monospace !important;
 }
 
-/* Force scrollbar to prevent layout shift */
+/* Scrollbar base & layout stability */
 html {
-  overflow-y: scroll;
   scrollbar-width: thin;
-  scrollbar-color: var(--color-accent, #ff69b4) var(--color-secondary, #fbf1e4);
+  scrollbar-color: var(--color-accent, #ff6b9d) var(--color-secondary, #fbf1e4);
+}
+
+/* Disable transitions while window resizes to prevent drag stutter */
+html.is-resizing *,
+html.is-resizing *::before,
+html.is-resizing *::after {
+  transition: none !important;
+}
+
+/* ===================================================================
+   UNIFIED CRT TERMINAL STAGE & BEZEL
+   =================================================================== */
+
+.crt-room-stage {
+  height: 100vh;
+  height: 100dvh;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 0.5rem)
+    calc(env(safe-area-inset-right, 0px) + 0.5rem)
+    calc(env(safe-area-inset-bottom, 0px) + 0.5rem)
+    calc(env(safe-area-inset-left, 0px) + 0.5rem);
+  background: repeating-linear-gradient(
+    0deg,
+    var(--crt-outer-a, #fcfbf7) 0px,
+    var(--crt-outer-a, #fcfbf7) 6px,
+    var(--crt-outer-b, #eeebe5) 6px,
+    var(--crt-outer-b, #eeebe5) 12px
+  );
+}
+
+@media (min-width: 640px) {
+  .crt-room-stage {
+    padding: 1.5rem 2rem;
+  }
+}
+
+.crt-room-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9000 !important;
+  padding: 0 !important;
+  background: var(--crt-screen-bg, #0a0b0f) !important;
+}
+
+.crt-bezel {
+  height: 100%;
+  max-width: 1180px;
+  max-height: 760px;
+  padding: 7px;
+  border-radius: 22px;
+  background: var(--crt-bezel);
+  box-shadow: var(--crt-bezel-shadow);
+  transition: max-width 0.25s ease, max-height 0.25s ease, border-radius 0.2s
+    ease;
+}
+
+@media (min-width: 640px) {
+  .crt-bezel {
+    padding: 10px;
+    border-radius: 26px;
+  }
+}
+
+.crt-bezel-fullscreen,
+.crt-bezel:fullscreen {
+  max-width: 100vw !important;
+  max-height: 100dvh !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  border-radius: 0 !important;
+  padding: 5px !important;
+  box-shadow: none !important;
+}
+
+.crt-screen {
+  background-color: var(--crt-screen-bg, #0a0b0f);
+  background-image: var(--crt-screen-radial);
+  border-radius: 15px;
+  isolation: isolate;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 254, 247, 0.08),
+    inset 0 0 64px rgba(0, 0, 0, 0.6);
+}
+
+@media (min-width: 640px) {
+  .crt-screen {
+    border-radius: 17px;
+  }
+}
+
+.crt-bezel-fullscreen .crt-screen,
+.crt-bezel:fullscreen .crt-screen {
+  border-radius: 6px;
+}
+
+/* GPU-safe static scanlines + cross-hatch dither (Stargram pattern) */
+.crt-screen[data-crt-fx="subtle"]::before,
+.crt-screen[data-crt-fx="heavy"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  border-radius: inherit;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.025) 0px,
+    rgba(255, 255, 255, 0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  opacity: 0.42;
+}
+
+.crt-screen[data-crt-fx="heavy"]::before {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.28) 0px,
+    rgba(0, 0, 0, 0.28) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  opacity: 0.72;
+}
+
+.crt-screen[data-crt-fx="subtle"]::after,
+.crt-screen[data-crt-fx="heavy"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+    ellipse at center,
+    transparent 55%,
+    rgba(0, 0, 0, 0.34) 100%
+  ),
+    repeating-linear-gradient(
+    120deg,
+    rgba(255, 255, 255, 0.012) 0px,
+    rgba(255, 255, 255, 0.012) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  opacity: 0.55;
+}
+
+.crt-screen[data-crt-fx="heavy"]::after {
+  opacity: 0.88;
+}
+
+.crt-screen[data-crt-fx="raw"]::before,
+.crt-screen[data-crt-fx="raw"]::after {
+  display: none;
+}
+
+/* Channel-switch brief phosphor flicker */
+@keyframes crtFlicker {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  45% {
+    filter: brightness(1.18);
+  }
+}
+
+.crt-flicker {
+  animation: crtFlicker 0.14s ease-out;
+}
+
+@keyframes heroPulse {
+  0% {
+    filter: brightness(1);
+  }
+  40% {
+    filter: brightness(1.35) saturate(1.25);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+.hero-pulse {
+  animation: heroPulse 0.36s ease-out;
+}
+
+@keyframes blinkCursor {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.blinking-cursor {
+  animation: blinkCursor 1s steps(1, end) infinite;
+}
+
+/* Tactile button hover/press feedback */
+.tui-btn:hover:not(:disabled) {
+  filter: brightness(1.12);
 }
 
 /* Skip link: visually hidden until keyboard focus */
@@ -83,28 +330,30 @@ html {
   font-family: "JetBrains Mono", "Courier New", monospace;
   font-size: 0.875rem;
   font-weight: 700;
-  box-shadow: 3px 3px 0 0 var(--color-accent, #ff69b4);
+  box-shadow: 3px 3px 0 0 var(--color-accent, #ff6b9d);
   text-decoration: none;
 }
 
-/* Theme transitions scoped to common UI surfaces, not every painted node. */
+/* Theme transitions scoped to common UI surfaces */
 button,
 a,
 input,
 select,
 textarea {
   transition:
-    background-color 0.3s ease,
-    color 0.3s ease,
-    border-color 0.3s ease;
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
 }
 
-/* Grain effect is now handled inline in _app.tsx for better compatibility */
-
-/* Better focus styles */
+/* Accessible focus ring (skip on bare inputs inside custom-focused containers) */
 *:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px var(--color-accent);
+  box-shadow: 0 0 0 2px var(--crt-accent, #ff6b9d);
+}
+
+.tui-bare-input:focus-visible {
+  box-shadow: none !important;
 }
 
 /* Main page scrollbar - Soft Neo Toybrut house scrollbar */
@@ -118,7 +367,7 @@ html::-webkit-scrollbar-track {
 }
 
 html::-webkit-scrollbar-thumb {
-  background: var(--color-accent, #ff69b4);
+  background: var(--color-accent, #ff6b9d);
   border-radius: 9999px;
   border: 2px solid var(--color-border, #1e1714);
 }
@@ -135,7 +384,7 @@ html::-webkit-scrollbar-corner {
 .house-scrollbar,
 .dropdown-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-accent, #ff69b4) var(--color-secondary, #fbf1e4);
+  scrollbar-color: var(--color-accent, #ff6b9d) var(--color-secondary, #fbf1e4);
 }
 
 .house-scrollbar::-webkit-scrollbar {
@@ -157,7 +406,7 @@ html::-webkit-scrollbar-corner {
 
 .house-scrollbar::-webkit-scrollbar-thumb,
 .dropdown-scrollbar::-webkit-scrollbar-thumb {
-  background: var(--color-accent, #ff69b4);
+  background: var(--color-accent, #ff6b9d);
   border-radius: 9999px;
   border: 2px solid var(--color-border, #1e1714);
 }
@@ -175,31 +424,31 @@ html::-webkit-scrollbar-corner {
 /* Custom scrollbar for dark CRT terminal content */
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #00ff41 #141414;
+  scrollbar-color: var(--crt-accent, #ff6b9d) #12121a;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: #141414;
+  background: #12121a;
   border-radius: 9999px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #00ff41;
+  background: var(--crt-accent, #ff6b9d);
   border-radius: 9999px;
-  border: 2px solid #141414;
+  border: 2px solid #12121a;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #5cff85;
+  background: var(--crt-secondary, #ffb482);
 }
 
 .custom-scrollbar::-webkit-scrollbar-corner {
-  background: #141414;
+  background: #12121a;
 }
 
 /* Custom utilities */
@@ -208,109 +457,17 @@ html::-webkit-scrollbar-corner {
     font-family: "JetBrains Mono", "Courier New", monospace;
     letter-spacing: 0;
     font-variant-ligatures: none;
-    line-height: 1.2;
+    line-height: 1.18;
     white-space: pre;
     overflow-wrap: normal;
   }
-
-  /* Wavy dropzone title - more engaging wave */
-  .wavy-dropzone-title span span {
-    display: inline-block;
-    animation: dropzoneWave 2.5s ease-in-out infinite;
-    animation-delay: calc(var(--char-index) * 0.08s);
-  }
-
-  @keyframes dropzoneWave {
-    0%,
-    100% {
-      transform: translateY(0) rotate(0deg);
-    }
-    25% {
-      transform: translateY(-6px) rotate(-1deg);
-    }
-    75% {
-      transform: translateY(-6px) rotate(1deg);
-    }
-  }
 }
 
-/* Dynamic film and CRT grain flicker */
-@keyframes grain-buzz {
-  0%,
-  100% {
-    background-position: 0 0;
-  }
-  10% {
-    background-position: -5% -10%;
-  }
-  20% {
-    background-position: -15% 5%;
-  }
-  30% {
-    background-position: 7% -25%;
-  }
-  40% {
-    background-position: -5% 25%;
-  }
-  50% {
-    background-position: -15% 10%;
-  }
-  60% {
-    background-position: 15% -5%;
-  }
-  70% {
-    background-position: 25% 15%;
-  }
-  80% {
-    background-position: -10% -15%;
-  }
-  90% {
-    background-position: 25% -10%;
-  }
-}
-
-.animate-grain {
-  animation: grain-buzz 0.12s steps(1) infinite;
-}
-
-/* Hexbloop-style subtle chromatic wordmark & menu polish */
-.hexbloop-wordmark {
-  text-shadow:
-    -1px 0 0 var(--chromatic-a, rgba(255, 79, 163, 0.32)),
-    1px 0 0 var(--chromatic-b, rgba(56, 242, 255, 0.28));
-  transition: text-shadow 0.25s ease, transform 0.2s ease;
-}
-
-.hexbloop-wordmark:hover {
-  text-shadow:
-    -2px 0 6px var(--chromatic-a, rgba(255, 79, 163, 0.5)),
-    2px 0 6px var(--chromatic-b, rgba(56, 242, 255, 0.45));
-}
-
-.copy-menu-item:hover {
-  background-color: var(--color-secondary, #fbf1e4);
-}
-
-/* Magic Dropdown hover highlight */
-.dropdown-scrollbar button:hover {
-  background-color: var(--color-secondary) !important;
-  color: var(--color-text) !important;
-}
-
-.dropdown-scrollbar button[aria-selected="true"]:hover {
-  background-color: var(--color-accent) !important;
-  color: #1e1714 !important;
-}
-
-/* Dropdown open animation - light bounce */
+/* Dropdown & Toast animations */
 @keyframes dropdownOpen {
   0% {
     opacity: 0;
-    transform: translateY(-8px) scale(0.95);
-  }
-  60% {
-    opacity: 1;
-    transform: translateY(2px) scale(1.01);
+    transform: translateY(-6px) scale(0.97);
   }
   100% {
     opacity: 1;
@@ -319,9 +476,25 @@ html::-webkit-scrollbar-corner {
 }
 
 .animate-dropdown-open {
-  animation: dropdownOpen 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: dropdownOpen 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-toast-in {
+  animation: toastIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Reduced motion & mobile performance discipline */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

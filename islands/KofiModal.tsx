@@ -87,7 +87,7 @@ export function KofiModal({
     <>
       {/* Backdrop */}
       <div
-        class="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto house-scrollbar px-3 sm:px-4"
+        class="fixed inset-0 z-[9500] flex items-start sm:items-center justify-center overflow-y-auto house-scrollbar px-3 sm:px-4"
         style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(8px); padding-top: max(1rem, env(safe-area-inset-top)); padding-bottom: max(1rem, env(safe-area-inset-bottom));"
         onClick={closeKofiModal}
         role="dialog"

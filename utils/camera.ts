@@ -134,7 +134,11 @@ export async function requestCameraStream(
 export function waitForVideoReady(
   video: HTMLVideoElement,
   timeoutMs = 5000,
+  signal?: AbortSignal,
 ): Promise<void> {
+  if (signal?.aborted) {
+    return Promise.reject(new DOMException("Aborted", "AbortError"));
+  }
   if (
     video.readyState >= video.HAVE_METADATA &&
     video.videoWidth > 0 &&
@@ -148,7 +152,13 @@ export function waitForVideoReady(
       video.removeEventListener("loadedmetadata", onReady);
       video.removeEventListener("loadeddata", onReady);
       video.removeEventListener("error", onError);
+      signal?.removeEventListener("abort", onAbort);
       clearTimeout(timer);
+    };
+
+    const onAbort = () => {
+      cleanup();
+      reject(new DOMException("Aborted", "AbortError"));
     };
 
     const onReady = () => {
@@ -175,5 +185,6 @@ export function waitForVideoReady(
     video.addEventListener("loadedmetadata", onReady);
     video.addEventListener("loadeddata", onReady);
     video.addEventListener("error", onError);
+    signal?.addEventListener("abort", onAbort, { once: true });
   });
 }
