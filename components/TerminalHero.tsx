@@ -59,13 +59,13 @@ const LAUNCH_ITEMS: {
     desc: "curated bbs archive",
     mode: "gallery",
   },
-  {
-    id: "arcade",
-    key: "5",
-    label: "arcade",
-    desc: "snake · life · tetris",
-    mode: "arcade",
-  },
+  // {
+  //   id: "arcade",
+  //   key: "5",
+  //   label: "arcade",
+  //   desc: "snake · life · tetris",
+  //   mode: "arcade",
+  // },
 ];
 
 export function TerminalHero({

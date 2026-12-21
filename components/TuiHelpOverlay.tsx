@@ -18,7 +18,7 @@ const KEY_GROUPS = [
       ["2", "Webcam Scrying Mirror"],
       ["3", "Text & ANSI Forge"],
       ["4", "ASCII Museum Archive"],
-      ["5", "Retro ASCII Arcade"],
+      // ["5", "Retro ASCII Arcade"],
     ],
   },
   {

@@ -49,7 +49,8 @@ import {
 } from "../components/TuiCommandPalette.tsx";
 import { TuiHelpOverlay } from "../components/TuiHelpOverlay.tsx";
 import { showToast } from "../components/Toast.tsx";
-import ArciiArcade from "../components/ArciiArcade.tsx";
+// Arcade temporarily commented out (component preserved in components/ArciiArcade.tsx)
+// import ArciiArcade from "../components/ArciiArcade.tsx";
 import { aboutModalOpen, openAboutModal } from "./AboutModal.tsx";
 import { historyModalOpen, openHistoryModal } from "./HistoryModal.tsx";
 import { kofiModalOpen, openKofiModal } from "./KofiModal.tsx";
@@ -94,14 +95,14 @@ const MODE_TABS: {
     path: "~/asciifier/museum",
     shortPath: "~/art",
   },
-  {
-    id: "arcade",
-    key: "5",
-    label: "PLAY",
-    shortLabel: "ARC",
-    path: "~/asciifier/arcade",
-    shortPath: "~/arc",
-  },
+  // {
+  //   id: "arcade",
+  //   key: "5",
+  //   label: "PLAY",
+  //   shortLabel: "ARC",
+  //   path: "~/asciifier/arcade",
+  //   shortPath: "~/arc",
+  // },
 ];
 
 const FX_TIERS: CrtFxTier[] = ["subtle", "heavy", "raw"];
@@ -357,7 +358,7 @@ export default function AsciifierTerminal() {
         return;
       }
 
-      // Number keys 1-5 switch terminal modes
+      // Number keys 1-4 switch terminal modes
       if (e.key === "1") {
         e.preventDefault();
         switchMode("image");
@@ -370,9 +371,9 @@ export default function AsciifierTerminal() {
       } else if (e.key === "4") {
         e.preventDefault();
         switchMode("gallery");
-      } else if (e.key === "5") {
-        e.preventDefault();
-        switchMode("arcade");
+        // } else if (e.key === "5") {
+        //   e.preventDefault();
+        //   switchMode("arcade");
       } else if (e.key === "/") {
         e.preventDefault();
         sounds.click();
@@ -499,15 +500,15 @@ export default function AsciifierTerminal() {
       keywords: "gallery dragons archive bbs classic art",
       run: () => switchMode("gallery"),
     },
-    {
-      id: "mode-arcade",
-      label: "Retro ASCII Arcade",
-      group: "MODE",
-      hint: "Play Snake, Conway's Game of Life, or Tetris",
-      shortcut: "5",
-      keywords: "game snake tetris life conway play",
-      run: () => switchMode("arcade"),
-    },
+    // {
+    //   id: "mode-arcade",
+    //   label: "Retro ASCII Arcade",
+    //   group: "MODE",
+    //   hint: "Play Snake, Conway's Game of Life, or Tetris",
+    //   shortcut: "5",
+    //   keywords: "game snake tetris life conway play",
+    //   run: () => switchMode("arcade"),
+    // },
     ...DEMO_SAMPLES.map((s) => ({
       id: `sample-${s.id}`,
       label: `Demo Sample: ${s.label}`,
@@ -897,7 +898,7 @@ export default function AsciifierTerminal() {
               />
             )}
 
-            {mode === "arcade" && <ArciiArcade blocked={overlayBlocked} />}
+            {/* {mode === "arcade" && <ArciiArcade blocked={overlayBlocked} />} */}
           </main>
 
           {/* ROW 4: Signature Warm-Peach Halftone Dither Bar */}
@@ -923,7 +924,7 @@ export default function AsciifierTerminal() {
                 [⌘K] cmd
               </button>
               <span class="hidden sm:inline opacity-40">·</span>
-              <span class="hidden sm:inline">[1-5] modes</span>
+              <span class="hidden sm:inline">[1-4] modes</span>
               <span class="hidden md:inline opacity-40">·</span>
               <span class="hidden md:inline">[F] full</span>
               <span class="md:hidden inline-flex items-center gap-2">
