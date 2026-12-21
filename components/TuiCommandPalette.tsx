@@ -136,8 +136,8 @@ export function TuiCommandPalette({
       aria-label="Terminal command palette"
     >
       <div
-        class="w-full max-w-xl rounded-xl border-2 overflow-hidden shadow-2xl animate-dropdown-open"
-        style="background: var(--crt-screen-bg, #0A0B0F); border-color: var(--crt-accent, #FF6B9D); box-shadow: 0 0 36px var(--crt-top-bar-glow, rgba(255, 107, 157, 0.3));"
+        class="w-full max-w-xl rounded-[2px] border overflow-hidden shadow-2xl animate-dropdown-open"
+        style="background: var(--crt-screen-bg, #0A0B0F); border-color: var(--crt-accent, #FF6B9D); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.85);"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
@@ -200,7 +200,7 @@ export function TuiCommandPalette({
                     }
                   }}
                   onClick={() => execute(cmd)}
-                  class="w-full text-left px-3 py-2 rounded-lg font-mono text-xs sm:text-sm flex items-center justify-between gap-3 transition-colors"
+                  class="w-full text-left px-2.5 py-1.5 rounded-[2px] font-mono text-xs sm:text-sm flex items-center justify-between gap-3 transition-colors"
                   style={isSel
                     ? "background: var(--crt-accent, #FF6B9D); color: #0A0B0F;"
                     : "background: transparent; color: var(--crt-ink, #FFF7EE);"}

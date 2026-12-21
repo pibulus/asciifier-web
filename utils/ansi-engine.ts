@@ -624,7 +624,7 @@ export function renderNativeAnsiFont(
     ? PALETTE_MAP[cfg.defaultPalette]
     : PALETTE_MAP[paletteOverride];
 
-  const clean = (text || "ASCII").toUpperCase().slice(0, 24);
+  const clean = (text || "ASCII").toUpperCase().slice(0, 32);
   const totalRows = cfg.shadow ? 6 : 5;
   const slantOffset = cfg.slant ?? 0;
 
@@ -972,6 +972,96 @@ export function gridToStandaloneHtml(
   return `<pre aria-label="${
     escapeHtml(title)
   }" style="display:inline-block;margin:0;padding:16px 20px;background:#0d0b14;color:#2bff88;border-radius:12px;font-family:'JetBrains Mono','Fira Code',Menlo,Consolas,monospace;font-size:13px;line-height:1.18;white-space:pre;letter-spacing:0;">${inner}</pre>`;
+}
+
+/**
+ * Pick an email-safe monospace font size so wide ASCII art fits comfortably
+ * inside Gmail / Apple Mail (~560px) compose columns without hard line-wrapping.
+ */
+export function computeEmailFontPx(cols: number): number {
+  if (cols <= 48) return 12;
+  if (cols <= 68) return 10;
+  if (cols <= 88) return 8.5;
+  if (cols <= 115) return 7;
+  return 6;
+}
+
+/**
+ * Render an AnsiArtGrid into bulletproof rich HTML for pasting directly into
+ * Gmail, Apple Mail, Apple Notes, Google Docs, and Notion.
+ * - Uses 100% inline styles (Gmail strips <style> tags and CSS classes)
+ * - Locks every space as &#160; (NBSP) so editors never collapse ASCII alignment
+ * - Auto-scales monospace font-size to prevent email column wrapping
+ * - Appends a clean trailing break so the cursor escapes the <pre> block
+ */
+export function gridToGmailHtml(
+  grid: AnsiArtGrid,
+  options: { mode?: "dark" | "light"; title?: string } = {},
+): string {
+  const mode = options.mode ?? "dark";
+  const fontPx = computeEmailFontPx(grid.width);
+  const fontStack =
+    "'Courier New',Courier,Menlo,Consolas,'Liberation Mono',monospace";
+
+  const lockSpaces = (escaped: string): string =>
+    escaped.replaceAll(" ", "&#160;");
+
+  const linesHtml = grid.cells.map((row) => {
+    if (mode === "light") {
+      const text = row.map((c) => c.char).join("");
+      return lockSpaces(escapeHtml(text)) || "&#160;";
+    }
+
+    let out = "";
+    let runKey = "";
+    let runFg: string | undefined;
+    let runBg: string | undefined;
+    let runBold = false;
+    let runText = "";
+
+    const flush = () => {
+      if (!runText) return;
+      const locked = lockSpaces(escapeHtml(runText));
+      if (!runFg && !runBg) {
+        out += locked;
+      } else {
+        const styles: string[] = [];
+        if (runFg) styles.push(`color:${runFg}`);
+        if (runBg) styles.push(`background-color:${runBg}`);
+        if (runBold) styles.push("font-weight:700");
+        out += `<span style="${styles.join(";")}">${locked}</span>`;
+      }
+      runText = "";
+    };
+
+    for (const cell of row) {
+      if (cell.char === " " && !cell.bg && !runBg) {
+        runText += " ";
+        continue;
+      }
+      const key = `${cell.fg ?? ""}|${cell.bg ?? ""}|${cell.bold ? "1" : ""}`;
+      if (key !== runKey) {
+        flush();
+        runKey = key;
+        runFg = cell.fg;
+        runBg = cell.bg;
+        runBold = Boolean(cell.bold);
+      }
+      runText += cell.char;
+    }
+    flush();
+    return out || "&#160;";
+  }).join("<br>");
+
+  const labelAttr = options.title
+    ? ` aria-label="${escapeHtml(options.title)}"`
+    : "";
+
+  const preStyle = mode === "light"
+    ? `display:inline-block;margin:0;padding:4px 0;background:transparent;color:#1e1714;font-family:${fontStack};font-size:${fontPx}px;line-height:1.15;white-space:pre;letter-spacing:0;overflow-x:auto;max-width:100%;`
+    : `display:inline-block;margin:0;padding:12px 16px;background-color:#0a0b0f;color:#fff7ee;border-radius:6px;font-family:${fontStack};font-size:${fontPx}px;line-height:1.15;white-space:pre;letter-spacing:0;overflow-x:auto;max-width:100%;`;
+
+  return `<div><pre${labelAttr} style="${preStyle}">${linesHtml}</pre><div><br></div></div>`;
 }
 
 // ===================================================================

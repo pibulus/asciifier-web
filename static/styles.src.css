@@ -292,9 +292,13 @@ html.is-resizing *::after {
   animation: blinkCursor 1s steps(1, end) infinite;
 }
 
-/* Tactile button hover/press feedback */
+/* Tactile pure-terminal command hover feedback */
 .tui-btn:hover:not(:disabled) {
   filter: brightness(1.12);
+}
+
+.tui-cmd:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.08);
 }
 
 /* Skip link: visually hidden until keyboard focus */

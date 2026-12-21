@@ -2,10 +2,8 @@
 // SCRYING MIRROR VIEW - Full-Panel Live ASCII Webcam + Synth Signal
 // ===================================================================
 // Transforms the entire CRT panel into a live, edge-to-edge ASCII
-// camera mirror (or procedural animated Synth Signal if no webcam is
-// attached / permission denied), with Spacebar freeze-frame snapshot,
-// live palette/style/density controls, HUD hide, and 6-format export.
-// deno-lint-ignore-file react-no-danger -- HTML spans are escaped locally by ansi-engine.
+// camera mirror (or procedural animated Synth Signal), with Spacebar
+// freeze-frame, sleek docked terminal HUD, and 6-format export.
 
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
@@ -26,28 +24,39 @@ import { downloadPNG, downloadText } from "../utils/exportUtils.ts";
 import { sounds } from "../utils/sounds.ts";
 import { showToast } from "./Toast.tsx";
 import { CopyMenu } from "./CopyMenu.tsx";
-import { TuiAsciiSlider, TuiButton } from "./TuiPrimitives.tsx";
+import { TuiFitArt } from "./TuiFitArt.tsx";
+import {
+  TuiAsciiSlider,
+  TuiButton,
+  TuiDivider,
+  TuiSelect,
+  type TuiSelectOption,
+} from "./TuiPrimitives.tsx";
 
-const MIRROR_STYLES: { id: CharacterStyle; label: string }[] = [
-  { id: "blocks", label: "BLOCKS" },
-  { id: "classic", label: "CLASSIC" },
-  { id: "shades", label: "SHADES" },
-  { id: "retro", label: "RETRO" },
-  { id: "dots", label: "DOTS" },
-  { id: "geometric", label: "GEO" },
-  { id: "minimal", label: "MIN" },
-  { id: "hearts", label: "HEARTS" },
+const MIRROR_STYLE_OPTIONS: TuiSelectOption<CharacterStyle>[] = [
+  { value: "blocks", label: "blocks" },
+  { value: "classic", label: "classic" },
+  { value: "shades", label: "shades" },
+  { value: "retro", label: "retro" },
+  { value: "dots", label: "dots" },
+  { value: "geometric", label: "geo" },
+  { value: "minimal", label: "min" },
+  { value: "hearts", label: "hearts" },
 ];
 
-const MIRROR_COLORS: { id: ImageColorMode; label: string }[] = [
-  { id: "asciifier", label: "SUNSET" },
-  { id: "color", label: "PHOTO" },
-  { id: "softstack-neon", label: "NEON" },
-  { id: "cyber", label: "CYBER" },
-  { id: "toxic", label: "PHOSPHOR" },
-  { id: "amber", label: "AMBER" },
-  { id: "rainbow", label: "RAINBOW" },
-  { id: "none", label: "MONO" },
+const MIRROR_COLOR_OPTIONS: TuiSelectOption<ImageColorMode>[] = [
+  { value: "asciifier", label: "sunset", ansiColors: ["#FFB482", "#FF6B9D"] },
+  { value: "color", label: "photo", ansiColors: ["#FFE45E", "#6EE7F9"] },
+  {
+    value: "softstack-neon",
+    label: "neon",
+    ansiColors: ["#FF4FA3", "#38F2FF"],
+  },
+  { value: "cyber", label: "cyber", ansiColors: ["#66FFFF", "#D946EF"] },
+  { value: "toxic", label: "phosphor", ansiColors: ["#E4FF45", "#00E676"] },
+  { value: "amber", label: "amber", ansiColors: ["#FFE27A", "#E67E00"] },
+  { value: "rainbow", label: "rainbow", ansiColors: ["#FF6B9D", "#2BFF88"] },
+  { value: "none", label: "mono", ansiColors: ["#FFF7EE", "#A99FB4"] },
 ];
 
 interface ScryingMirrorViewProps {
@@ -63,7 +72,6 @@ type FeedSource = "connecting" | "camera" | "synth" | "error";
 export function ScryingMirrorView({
   isFullscreen,
   blocked = false,
-  onToggleFullscreen,
   onExit,
   onTelemetry,
 }: ScryingMirrorViewProps) {
@@ -130,7 +138,7 @@ export function ScryingMirrorView({
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [isFullscreen]);
+  }, [isFullscreen, showHud]);
 
   const stopEverything = () => {
     requestIdRef.current++;
@@ -165,10 +173,7 @@ export function ScryingMirrorView({
     const tick = (now: number) => {
       if (!mountedRef.current) return;
 
-      // Pause redraws when document is hidden (GPU / battery discipline)
-      if (
-        typeof document !== "undefined" && document.hidden
-      ) {
+      if (typeof document !== "undefined" && document.hidden) {
         rafRef.current = requestAnimationFrame(tick);
         return;
       }
@@ -196,7 +201,6 @@ export function ScryingMirrorView({
             setGrid(nextGrid);
           }
         } else {
-          // Match viewport aspect ratio for edge-to-edge synth plasma fill
           const aspect = cfg.viewportBox.h / Math.max(1, cfg.viewportBox.w);
           const synthRows = Math.max(
             18,
@@ -295,7 +299,6 @@ export function ScryingMirrorView({
       if (stream) {
         stream.getTracks().forEach((t) => t.stop());
       }
-      // If user already switched to Synth Signal or unmounted, silently ignore stale failure!
       if (!mountedRef.current || reqId !== requestIdRef.current) return;
       stopEverything();
       setErrorMsg(formatCameraError(err, env));
@@ -327,15 +330,13 @@ export function ScryingMirrorView({
   useEffect(() => {
     if (!grid) return;
     const tag = isFrozen
-      ? "FROZEN"
+      ? "frozen"
       : source === "camera"
-      ? "LIVE CAM"
+      ? "live"
       : source === "synth"
-      ? "SYNTH SIGNAL"
-      : "STANDBY";
-    onTelemetry?.(
-      `${tag} · ${grid.width}×${grid.height} · ${style.toUpperCase()}`,
-    );
+      ? "synth"
+      : "standby";
+    onTelemetry?.(`${tag} · ${grid.width}×${grid.height} · ${style}`);
   }, [grid?.width, grid?.height, source, isFrozen, style]);
 
   const toggleFreeze = () => {
@@ -393,6 +394,24 @@ export function ScryingMirrorView({
         e.preventDefault();
         sounds.toggle();
         setInvert((v) => !v);
+      } else if (e.key.toLowerCase() === "c") {
+        e.preventDefault();
+        sounds.click();
+        setColorMode((prev) => {
+          const idx = MIRROR_COLOR_OPTIONS.findIndex((c) => c.value === prev);
+          return MIRROR_COLOR_OPTIONS[
+            (idx + 1) % MIRROR_COLOR_OPTIONS.length
+          ].value;
+        });
+      } else if (e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        sounds.click();
+        setStyle((prev) => {
+          const idx = MIRROR_STYLE_OPTIONS.findIndex((s) => s.value === prev);
+          return MIRROR_STYLE_OPTIONS[
+            (idx + 1) % MIRROR_STYLE_OPTIONS.length
+          ].value;
+        });
       } else if (e.key.toLowerCase() === "h") {
         e.preventDefault();
         sounds.toggle();
@@ -401,10 +420,14 @@ export function ScryingMirrorView({
         e.preventDefault();
         sounds.click();
         setStyle(
-          MIRROR_STYLES[Math.floor(Math.random() * MIRROR_STYLES.length)].id,
+          MIRROR_STYLE_OPTIONS[
+            Math.floor(Math.random() * MIRROR_STYLE_OPTIONS.length)
+          ].value,
         );
         setColorMode(
-          MIRROR_COLORS[Math.floor(Math.random() * MIRROR_COLORS.length)].id,
+          MIRROR_COLOR_OPTIONS[
+            Math.floor(Math.random() * MIRROR_COLOR_OPTIONS.length)
+          ].value,
         );
       }
     };
@@ -417,32 +440,6 @@ export function ScryingMirrorView({
     () => (grid && grid.hasNativeColor ? gridToHtml(grid) : ""),
     [grid],
   );
-
-  // Fill the entire CRT display seamlessly
-  const computedFontPx = useMemo(() => {
-    if (!grid || grid.width <= 0 || grid.height <= 0) return 10;
-    const charAspect = 0.61;
-    const lineHeight = 1.1;
-    const byWidth = viewportBox.w / (grid.width * charAspect);
-    const byHeight = viewportBox.h / (grid.height * lineHeight);
-    return Math.max(4.5, Math.min(28, Math.min(byWidth, byHeight)));
-  }, [grid?.width, grid?.height, viewportBox]);
-
-  const cycleStyle = (delta: number) => {
-    const idx = MIRROR_STYLES.findIndex((s) => s.id === style);
-    setStyle(
-      MIRROR_STYLES[(idx + delta + MIRROR_STYLES.length) % MIRROR_STYLES.length]
-        .id,
-    );
-  };
-
-  const cycleColor = (delta: number) => {
-    const idx = MIRROR_COLORS.findIndex((c) => c.id === colorMode);
-    setColorMode(
-      MIRROR_COLORS[(idx + delta + MIRROR_COLORS.length) % MIRROR_COLORS.length]
-        .id,
-    );
-  };
 
   return (
     <div class="flex-1 min-h-0 flex flex-col relative overflow-hidden">
@@ -470,76 +467,75 @@ export function ScryingMirrorView({
         ref={viewportRef}
         class="flex-1 min-h-0 relative flex items-center justify-center overflow-hidden p-2"
       >
-        {/* Top-left live status badge + top-right quick toggle */}
-        <div class="absolute top-2.5 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+        {/* Whisper-quiet top live status + source toggle (no floating boxes) */}
+        <div class="absolute top-1.5 left-3 right-3 z-20 flex items-center justify-between gap-2 font-mono text-[10px] sm:text-[11px] pointer-events-none">
           <div
-            class="pointer-events-auto inline-flex items-center gap-2 px-2.5 py-1 rounded-md border font-mono text-[10px] sm:text-[11px] font-black tracking-wider uppercase"
-            style="background: rgba(10, 11, 15, 0.82); border-color: var(--crt-border-subtle); color: var(--crt-ink); backdrop-filter: blur(6px);"
+            class="pointer-events-auto inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-[2px] font-bold lowercase"
+            style="background: rgba(10, 11, 15, 0.78); color: var(--crt-ink);"
           >
             <span
-              class={`w-2 h-2 rounded-full ${
-                !isFrozen && (source === "camera" || source === "synth")
-                  ? "animate-pulse"
-                  : ""
-              }`}
+              class={!isFrozen && (source === "camera" || source === "synth")
+                ? "animate-pulse"
+                : ""}
               style={isFrozen
-                ? "background: var(--crt-cyan); box-shadow: 0 0 8px var(--crt-cyan);"
+                ? "color: var(--crt-cyan);"
                 : source === "camera"
-                ? "background: var(--crt-accent); box-shadow: 0 0 8px var(--crt-accent);"
+                ? "color: var(--crt-accent);"
                 : source === "synth"
-                ? "background: var(--crt-secondary); box-shadow: 0 0 8px var(--crt-secondary);"
-                : "background: #8e8599;"}
+                ? "color: var(--crt-secondary);"
+                : "color: var(--crt-ink-muted);"}
               aria-hidden="true"
-            />
+            >
+              {isFrozen ? "◆" : "●"}
+            </span>
             <span>
               {isFrozen
-                ? "FROZEN SNAPSHOT"
+                ? "frozen"
                 : source === "camera"
-                ? "LIVE SCRYING MIRROR"
+                ? "live"
                 : source === "synth"
-                ? "SYNTH SIGNAL MIRROR"
+                ? "synth"
                 : source === "connecting"
-                ? "TUNING CAMERA..."
-                : "SIGNAL STANDBY"}
+                ? "tuning..."
+                : "standby"}
             </span>
             {grid && (
-              <span class="opacity-65 hidden sm:inline">
+              <span class="opacity-55">
                 {grid.width}×{grid.height}
               </span>
             )}
           </div>
 
-          <div class="pointer-events-auto flex items-center gap-1.5">
+          <div
+            class="pointer-events-auto inline-flex items-center gap-1 px-1 rounded-[2px]"
+            style="background: rgba(10, 11, 15, 0.78);"
+          >
             {source === "synth" && (
               <TuiButton
                 size="xs"
                 tone="secondary"
-                className="!bg-[#0A0B0F]/85 backdrop-blur-sm"
                 onClick={() => startCamera()}
                 title="Try connecting to live webcam"
               >
-                USE WEBCAM
+                cam
               </TuiButton>
             )}
             {source === "camera" && (
               <TuiButton
                 size="xs"
-                className="!bg-[#0A0B0F]/85 backdrop-blur-sm"
                 onClick={() => startSynthSignal()}
                 title="Switch to procedural synth wave signal"
               >
-                SYNTH
+                synth
               </TuiButton>
             )}
             <TuiButton
               size="xs"
-              hotkey="H"
-              active={!showHud}
-              className={!showHud ? "" : "!bg-[#0A0B0F]/85 backdrop-blur-sm"}
+              tone={!showHud ? "accent" : "ghost"}
               onClick={() => setShowHud((v) => !v)}
-              title="Toggle studio-glass HUD (H)"
+              title="Toggle mirror controls (H)"
             >
-              {showHud ? "HIDE HUD" : "HUD"}
+              {showHud ? "hide" : "hud"}
             </TuiButton>
           </div>
         </div>
@@ -557,59 +553,61 @@ export function ScryingMirrorView({
   ╰──────────────────────────╯`}
             </pre>
             <p
-              class="text-xs sm:text-sm font-bold"
+              class="text-xs font-bold"
               style="color: var(--crt-secondary);"
             >
-              Requesting camera access for live ASCII feed...
+              requesting camera access...
             </p>
             <div class="pt-1">
               <TuiButton
                 size="sm"
                 tone="cyan"
+                framed
                 onClick={() => startSynthSignal()}
               >
-                USE SYNTH SIGNAL INSTEAD
+                ▸ use synth signal
               </TuiButton>
             </div>
           </div>
         )}
 
-        {/* Camera Unavailable / Permission Denied — Friendly Recovery + Synth Fallback */}
+        {/* Camera Unavailable — Crisp Terminal Recovery */}
         {source === "error" && (
           <div
-            class="max-w-lg w-full mx-auto p-5 sm:p-6 rounded-xl border-2 font-mono text-center space-y-4"
-            style="background: rgba(14, 13, 22, 0.92); border-color: var(--crt-secondary, #FFB482); box-shadow: 0 0 28px var(--crt-bot-bar-glow);"
+            class="max-w-md w-full mx-auto p-4 sm:p-5 rounded-[2px] border font-mono text-center space-y-3"
+            style="background: rgba(10, 11, 15, 0.94); border-color: var(--crt-secondary, #FFB482);"
           >
             <p
-              class="text-xs font-black tracking-widest uppercase"
+              class="text-xs font-bold tracking-widest uppercase"
               style="color: var(--crt-secondary);"
             >
-              ── NO CAMERA LOCK ──
+              ── no camera lock ──
             </p>
             <p
-              class="text-xs sm:text-sm leading-relaxed font-bold"
+              class="text-xs leading-relaxed"
               style="color: var(--crt-ink);"
             >
               {errorMsg ||
-                "Camera unavailable right now. Check browser permissions or launch the Synth Signal feed."}
+                "Camera unavailable. Check permissions or launch the synth feed."}
             </p>
             <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
               <TuiButton
                 size="sm"
-                tone="accent"
+                active
                 onClick={() => startCamera()}
               >
-                RETRY CAMERA
+                ▸ retry cam
               </TuiButton>
               <TuiButton
                 size="sm"
                 tone="cyan"
+                framed
                 onClick={() => startSynthSignal()}
               >
-                LAUNCH SYNTH SIGNAL
+                synth feed
               </TuiButton>
               <TuiButton size="sm" onClick={onExit}>
-                BACK HOME
+                home
               </TuiButton>
             </div>
           </div>
@@ -617,198 +615,151 @@ export function ScryingMirrorView({
 
         {/* Live / Frozen ASCII Display Frame */}
         {(source === "camera" || source === "synth") && grid && (
-          htmlOutput
-            ? (
-              <pre
-                class="ascii-display font-mono font-bold select-none"
-                style={`font-size: ${computedFontPx}px; line-height: 1.1; color: var(--crt-ink); text-shadow: 0 0 5px var(--crt-accent-soft);`}
-                dangerouslySetInnerHTML={{ __html: htmlOutput }}
-              />
-            )
-            : (
-              <pre
-                class="ascii-display font-mono font-bold select-none"
-                style={`font-size: ${computedFontPx}px; line-height: 1.1; color: var(--crt-accent); text-shadow: 0 0 8px var(--crt-top-bar-glow);`}
-              >
-                {grid.plain}
-              </pre>
-            )
+          <TuiFitArt
+            plain={grid.plain}
+            html={htmlOutput || undefined}
+            grid={grid}
+            fitHeight
+            maxScale={2.2}
+            baseFontPx={12}
+            lineHeight={1.1}
+            padTop={26}
+            padBottom={6}
+            padX={8}
+            selectable={isFrozen}
+            measureKey={`${grid.width}x${grid.height}`}
+            preStyle={htmlOutput
+              ? "color: var(--crt-ink); text-shadow: 0 0 5px var(--crt-accent-soft);"
+              : "color: var(--crt-accent); text-shadow: 0 0 8px var(--crt-top-bar-glow);"}
+            title="Scrying Mirror Frame"
+          />
         )}
+      </div>
 
-        {/* Proximity Studio-Glass Floating HUD Bar (Hexbloop-inspired!) */}
-        {(source === "camera" || source === "synth") && showHud && (
-          <div
-            class={`absolute bottom-2.5 left-2.5 right-2.5 z-20 rounded-xl border px-2.5 sm:px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 transition-opacity duration-200 ${
-              isFullscreen
-                ? "opacity-65 hover:opacity-100 focus-within:opacity-100"
-                : "opacity-95"
-            }`}
-            style="background: rgba(10, 11, 16, 0.86); border-color: var(--crt-border-subtle); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);"
-          >
-            {/* Left controls: Freeze + Style + Color + Density + Flips */}
-            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      {/* Tight 2-Row Docked Terminal HUD Bar (Zero Orphan Rows / Dead Space) */}
+      {(source === "camera" || source === "synth") && showHud && (
+        <div
+          class="shrink-0 border-t px-2.5 sm:px-4 py-1.5 space-y-1"
+          style="border-color: var(--crt-border-subtle); background: rgba(10, 11, 15, 0.94);"
+        >
+          {/* Row 1: Freeze + Style + Color + Flags */}
+          <div class="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
               <TuiButton
                 size="xs"
                 tone={isFrozen ? "cyan" : "accent"}
                 active={isFrozen}
-                hotkey="SPC"
+                framed={!isFrozen}
                 onClick={toggleFreeze}
+                title="Freeze / resume frame (Space)"
               >
-                {isFrozen ? "RESUME" : "FREEZE"}
+                {isFrozen ? "▸ resume" : "● freeze"}
               </TuiButton>
 
-              <div
-                class="inline-flex items-center rounded-md border overflow-hidden font-mono text-[10px] sm:text-[11px]"
-                style="border-color: var(--crt-border-subtle); background: rgba(255,255,255,0.03);"
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    sounds.click();
-                    cycleStyle(-1);
-                  }}
-                  class="px-1.5 py-1 hover:bg-white/10 font-bold"
-                  style="color: var(--crt-secondary);"
-                  aria-label="Previous mirror charset"
-                >
-                  ◀
-                </button>
-                <span
-                  class="px-1.5 py-1 font-black uppercase min-w-[66px] text-center"
-                  style="color: var(--crt-ink);"
-                >
-                  {MIRROR_STYLES.find((s) => s.id === style)?.label}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    sounds.click();
-                    cycleStyle(1);
-                  }}
-                  class="px-1.5 py-1 hover:bg-white/10 font-bold"
-                  style="color: var(--crt-secondary);"
-                  aria-label="Next mirror charset"
-                >
-                  ▶
-                </button>
-              </div>
-
-              <div
-                class="inline-flex items-center rounded-md border overflow-hidden font-mono text-[10px] sm:text-[11px]"
-                style="border-color: var(--crt-border-subtle); background: rgba(255,255,255,0.03);"
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    sounds.click();
-                    cycleColor(-1);
-                  }}
-                  class="px-1.5 py-1 hover:bg-white/10 font-bold"
-                  style="color: var(--crt-cyan);"
-                  aria-label="Previous mirror palette"
-                >
-                  ◀
-                </button>
-                <span
-                  class="px-1.5 py-1 font-black uppercase min-w-[68px] text-center"
-                  style="color: var(--crt-accent);"
-                >
-                  {MIRROR_COLORS.find((c) => c.id === colorMode)?.label}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    sounds.click();
-                    cycleColor(1);
-                  }}
-                  class="px-1.5 py-1 hover:bg-white/10 font-bold"
-                  style="color: var(--crt-cyan);"
-                  aria-label="Next mirror palette"
-                >
-                  ▶
-                </button>
-              </div>
-
-              <TuiAsciiSlider
-                label="RES"
-                value={cols}
-                min={36}
-                max={148}
-                step={4}
-                blocks={8}
-                onChange={setCols}
+              <TuiSelect
+                label="style"
+                value={style}
+                options={MIRROR_STYLE_OPTIONS}
+                onChange={setStyle}
+                openUp
+                hideLabelOnMobile
+                menuTitle="CHARSET"
               />
 
+              <TuiSelect
+                label="color"
+                value={colorMode}
+                options={MIRROR_COLOR_OPTIONS}
+                onChange={setColorMode}
+                openUp
+                hideLabelOnMobile
+                menuTitle="PALETTE"
+              />
+            </div>
+
+            <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
               {source === "camera" && (
                 <TuiButton
                   size="xs"
                   led
                   ledOn={mirrorFlip}
-                  hotkey="X"
                   onClick={() => setMirrorFlip((v) => !v)}
+                  title="Mirror horizontal flip (X)"
                 >
-                  FLIP
+                  flip
                 </TuiButton>
               )}
-
               <TuiButton
                 size="xs"
                 led
                 ledOn={invert}
-                hotkey="I"
                 onClick={() => setInvert((v) => !v)}
+                title="Invert luminance (I)"
               >
-                INV
-              </TuiButton>
-            </div>
-
-            {/* Right controls: Export & Fullscreen */}
-            <div class="flex flex-wrap items-center gap-1.5 ml-auto">
-              {grid && (
-                <>
-                  <TuiButton
-                    size="xs"
-                    onClick={() =>
-                      downloadText(grid.plain, htmlOutput, "scrying-mirror")}
-                  >
-                    TXT
-                  </TuiButton>
-                  <TuiButton
-                    size="xs"
-                    onClick={() =>
-                      downloadPNG(
-                        ".ascii-display",
-                        "scrying-mirror",
-                        grid,
-                        true,
-                      )}
-                  >
-                    PNG
-                  </TuiButton>
-                  <CopyMenu
-                    plainText={grid.plain}
-                    htmlContent={htmlOutput || undefined}
-                    grid={grid}
-                    filename="scrying-mirror"
-                    title="Scrying Mirror Frame"
-                    openUp
-                    compact
-                  />
-                </>
-              )}
-              <TuiButton
-                size="xs"
-                tone="secondary"
-                hotkey="F"
-                active={isFullscreen}
-                onClick={onToggleFullscreen}
-              >
-                {isFullscreen ? "EXIT FULL" : "FULL"}
+                inv
               </TuiButton>
             </div>
           </div>
-        )}
-      </div>
+
+          {/* Row 2: Density Slider + Export Flush On One Line */}
+          <div
+            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-1 border-t"
+            style="border-color: rgba(255, 255, 255, 0.06);"
+          >
+            <div class="flex items-center gap-2 min-w-0">
+              <TuiAsciiSlider
+                label="res"
+                value={cols}
+                min={36}
+                max={148}
+                step={4}
+                blocks={5}
+                onChange={setCols}
+              />
+              <TuiDivider className="hidden md:inline" />
+              <span
+                class="hidden md:inline font-mono text-[10px] opacity-50"
+                style="color: var(--crt-ink-muted);"
+              >
+                [space] freeze · [c] color
+              </span>
+            </div>
+
+            {grid && (
+              <div class="flex items-center gap-0.5 sm:gap-1 shrink-0 ml-auto">
+                <TuiButton
+                  size="xs"
+                  onClick={() =>
+                    downloadText(grid.plain, htmlOutput, "scrying-mirror")}
+                >
+                  txt
+                </TuiButton>
+                <TuiButton
+                  size="xs"
+                  onClick={() =>
+                    downloadPNG(
+                      ".ascii-display",
+                      "scrying-mirror",
+                      grid,
+                      true,
+                    )}
+                >
+                  png
+                </TuiButton>
+                <CopyMenu
+                  plainText={grid.plain}
+                  htmlContent={htmlOutput || undefined}
+                  grid={grid}
+                  filename="scrying-mirror"
+                  title="Scrying Mirror Frame"
+                  openUp
+                  compact
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

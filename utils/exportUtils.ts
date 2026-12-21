@@ -13,6 +13,7 @@ import {
   type AnsiCell,
   gridToBashScript,
   gridToDiscordAnsi,
+  gridToGmailHtml,
   gridToPythonScript,
   gridToStandaloneHtml,
 } from "./ansi-engine.ts";
@@ -21,6 +22,8 @@ const ESCAPE_CHAR = String.fromCharCode(27);
 const ANSI_ESCAPE_PATTERN = new RegExp(`${ESCAPE_CHAR}\\[[0-9;]*m`, "g");
 
 export type CopyFormat =
+  | "smart"
+  | "email-light"
   | "plain"
   | "html"
   | "png"
@@ -294,8 +297,63 @@ export interface CopyResult {
 }
 
 /**
- * Copy ASCII / ANSI art in any of the 6 formats:
- * Plain Text, HTML, PNG Image, Discord Colored ANSI, Bash Script, Python Script.
+ * Write dual-MIME rich HTML + plain text to clipboard so pasting into Gmail,
+ * Apple Mail, Notes, Docs, or Notion preserves monospace alignment & spacing,
+ * while pasting into Terminal or code editors inserts pure raw ASCII.
+ */
+async function writeRichToClipboard(
+  plainText: string,
+  richHtml: string,
+): Promise<boolean> {
+  if (
+    typeof ClipboardItem !== "undefined" &&
+    navigator.clipboard &&
+    navigator.clipboard.write
+  ) {
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/plain": new Blob([plainText], { type: "text/plain" }),
+          "text/html": new Blob([richHtml], { type: "text/html" }),
+        }),
+      ]);
+      return true;
+    } catch {
+      // Fall through to execCommand rich copy fallback
+    }
+  }
+
+  if (typeof document !== "undefined") {
+    try {
+      const holder = document.createElement("div");
+      holder.contentEditable = "true";
+      holder.style.position = "fixed";
+      holder.style.left = "-9999px";
+      holder.style.top = "0";
+      holder.innerHTML = richHtml;
+      document.body.appendChild(holder);
+      const range = document.createRange();
+      range.selectNodeContents(holder);
+      const sel = globalThis.getSelection?.();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+      const ok = document.execCommand("copy");
+      sel?.removeAllRanges();
+      document.body.removeChild(holder);
+      if (ok) return true;
+    } catch {
+      // Fall back to plain text
+    }
+  }
+
+  await writeTextToClipboard(plainText);
+  return false;
+}
+
+/**
+ * Copy ASCII / ANSI art in any format:
+ * Smart (Gmail/Apps rich + plain), Email Ink (light paper), Plain Text,
+ * HTML source, PNG Image, Discord Colored ANSI, Bash Script, Python Script.
  */
 export async function copyFormatted(
   format: CopyFormat,
@@ -312,6 +370,24 @@ export async function copyFormatted(
     htmlOrTextToGrid(plainText, options.htmlContent);
 
   try {
+    if (format === "smart" || format === "email-light") {
+      analytics.trackExport(format);
+      const richHtml = gridToGmailHtml(grid, {
+        mode: format === "email-light" ? "light" : "dark",
+        title: options.title || options.filename || "ASCIIFIER Art",
+      });
+      const usedRich = await writeRichToClipboard(grid.plain, richHtml);
+      sounds.copy();
+      return {
+        ok: true,
+        label: usedRich
+          ? format === "email-light"
+            ? "Copied for email (ink on white)"
+            : "Copied — paste into Gmail, Notes, or code"
+          : "Plain text copied",
+      };
+    }
+
     if (format === "png") {
       analytics.trackExport("png");
       const blob = await renderGridToPngBlob(grid, {

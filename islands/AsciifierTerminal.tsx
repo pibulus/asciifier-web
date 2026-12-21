@@ -60,6 +60,7 @@ const MODE_TABS: {
   label: string;
   shortLabel: string;
   path: string;
+  shortPath: string;
 }[] = [
   {
     id: "image",
@@ -67,6 +68,7 @@ const MODE_TABS: {
     label: "DROP",
     shortLabel: "PIC",
     path: "~/asciifier",
+    shortPath: "~/pic",
   },
   {
     id: "mirror",
@@ -74,6 +76,7 @@ const MODE_TABS: {
     label: "MIRROR",
     shortLabel: "CAM",
     path: "~/asciifier/mirror",
+    shortPath: "~/cam",
   },
   {
     id: "text",
@@ -81,6 +84,7 @@ const MODE_TABS: {
     label: "TEXT",
     shortLabel: "TXT",
     path: "~/asciifier/text",
+    shortPath: "~/txt",
   },
   {
     id: "gallery",
@@ -88,6 +92,7 @@ const MODE_TABS: {
     label: "MUSEUM",
     shortLabel: "ART",
     path: "~/asciifier/museum",
+    shortPath: "~/art",
   },
   {
     id: "arcade",
@@ -95,6 +100,7 @@ const MODE_TABS: {
     label: "PLAY",
     shortLabel: "ARC",
     path: "~/asciifier/arcade",
+    shortPath: "~/arc",
   },
 ];
 
@@ -635,8 +641,8 @@ export default function AsciifierTerminal() {
           {/* Global Drag-Over Magnetic Drop Curtain */}
           {isDragging && (
             <div
-              class="absolute inset-3 z-[130] rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-3 pointer-events-none"
-              style="background: rgba(10, 11, 15, 0.9); border-color: var(--crt-accent, #FF6B9D); box-shadow: inset 0 0 40px var(--crt-accent-soft);"
+              class="absolute inset-3 z-[130] rounded-[2px] border border-dashed flex flex-col items-center justify-center gap-3 pointer-events-none"
+              style="background: rgba(10, 11, 15, 0.92); border-color: var(--crt-accent, #FF6B9D); box-shadow: inset 0 0 40px var(--crt-accent-soft);"
             >
               <pre
                 class="font-mono text-xs sm:text-sm font-black text-center leading-tight"
@@ -657,7 +663,7 @@ export default function AsciifierTerminal() {
 
           {/* ROW 1: Compact Integrated Terminal Chrome Bar */}
           <header
-            class="shrink-0 relative z-20 px-3 sm:px-6 pt-2.5 sm:pt-3 pb-1 flex flex-wrap items-center justify-between gap-2 font-mono"
+            class="shrink-0 relative z-20 px-3 sm:px-5 pt-2 sm:pt-2.5 pb-0.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-mono"
             aria-label="ASCIIFIER terminal controls"
           >
             {/* Left: Hardware Dots + Virtual Path */}
@@ -707,24 +713,25 @@ export default function AsciifierTerminal() {
               <button
                 type="button"
                 onClick={goHome}
-                class="text-[11px] sm:text-xs font-bold truncate opacity-80 hover:opacity-100 transition-opacity"
+                class="text-[11px] sm:text-xs font-bold truncate opacity-75 hover:opacity-100 transition-opacity"
                 style="color: var(--crt-ink-muted);"
                 title="Click to return to splash"
               >
-                {activeTabMeta.path}
+                <span class="sm:hidden">{activeTabMeta.shortPath}</span>
+                <span class="hidden sm:inline">{activeTabMeta.path}</span>
               </button>
 
               <span
-                class="hidden lg:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded border truncate max-w-[190px] opacity-75"
-                style="border-color: var(--crt-border-subtle); color: var(--crt-secondary);"
+                class="hidden xl:inline-block text-[10px] font-bold truncate max-w-[180px] opacity-55"
+                style="color: var(--crt-secondary);"
               >
-                {telemetry}
+                · {telemetry}
               </span>
             </div>
 
-            {/* Center: Numbered Charm TUI Mode Tabs */}
+            {/* Center: Pure Terminal Mode Tabs */}
             <nav
-              class="flex items-center gap-1 overflow-x-auto max-w-full"
+              class="flex items-center gap-0.5 sm:gap-1 overflow-x-auto max-w-full"
               aria-label="Workspace modes"
             >
               {MODE_TABS.map((tab) => {
@@ -736,13 +743,13 @@ export default function AsciifierTerminal() {
                     onClick={() => switchMode(tab.id)}
                     onMouseEnter={() => sounds.hover()}
                     aria-current={isActive ? "page" : undefined}
-                    class="px-2 sm:px-2.5 py-1 rounded border text-[10px] sm:text-[11px] font-black tracking-wider uppercase whitespace-nowrap transition-all active:scale-95"
+                    class="tui-cmd px-2 py-0.5 min-h-[26px] rounded-[2px] text-[11px] font-black tracking-wider uppercase whitespace-nowrap transition-colors"
                     style={isActive
-                      ? "background: var(--crt-accent, #FF6B9D); color: #0A0B0F; border-color: var(--crt-accent, #FF6B9D); box-shadow: 0 0 12px var(--crt-top-bar-glow);"
-                      : "background: rgba(255, 255, 255, 0.02); color: var(--crt-ink-muted); border-color: transparent;"}
+                      ? "background: var(--crt-accent, #FF6B9D); color: #0A0B0F;"
+                      : "background: transparent; color: var(--crt-ink-muted);"}
                   >
-                    <span class="opacity-65 mr-1 hidden sm:inline">
-                      {tab.key}
+                    <span class="opacity-55 mr-0.5 hidden sm:inline">
+                      {tab.key}:
                     </span>
                     <span class="sm:hidden">{tab.shortLabel}</span>
                     <span class="hidden sm:inline">{tab.label}</span>
@@ -751,8 +758,8 @@ export default function AsciifierTerminal() {
               })}
             </nav>
 
-            {/* Right: Hardware Utility Micro-Controls */}
-            <div class="hidden md:flex items-center gap-1 shrink-0">
+            {/* Right: Flat Terminal Status Toggles */}
+            <div class="hidden md:flex items-center gap-2 shrink-0 text-[11px]">
               <button
                 type="button"
                 onClick={toggleMute}
@@ -762,12 +769,12 @@ export default function AsciifierTerminal() {
                   : "Mute sound effects"}
                 aria-pressed={!muted}
                 title="Toggle synth audio (M)"
-                class="px-2 py-1 rounded border text-[10px] font-black transition-colors hover:bg-white/10"
-                style={`border-color: var(--crt-border-subtle); color: ${
+                class="tui-cmd px-1 py-0.5 rounded-[2px] font-bold lowercase"
+                style={`color: ${
                   muted ? "var(--crt-ink-muted)" : "var(--crt-secondary)"
                 };`}
               >
-                {muted ? "♪ OFF" : "♪ ON"}
+                {muted ? "♪off" : "♪on"}
               </button>
 
               <button
@@ -775,10 +782,10 @@ export default function AsciifierTerminal() {
                 onClick={cycleCrtFx}
                 onMouseEnter={() => sounds.hover()}
                 title="Cycle CRT scanline shader (G)"
-                class="px-2 py-1 rounded border text-[10px] font-black transition-colors hover:bg-white/10"
-                style="border-color: var(--crt-border-subtle); color: var(--crt-ink-muted);"
+                class="tui-cmd px-1 py-0.5 rounded-[2px] font-bold lowercase opacity-80 hover:opacity-100"
+                style="color: var(--crt-ink-muted);"
               >
-                CRT:{crtFx.toUpperCase()}
+                crt:{crtFx === "subtle" ? "sub" : crtFx}
               </button>
 
               <button
@@ -786,15 +793,17 @@ export default function AsciifierTerminal() {
                 onClick={cycleTheme}
                 onMouseEnter={() => sounds.hover()}
                 title={`Chassis theme: ${theme.name} — click or press T to switch`}
-                class="px-2 py-1 rounded border text-[10px] font-black flex items-center gap-1.5 transition-colors hover:bg-white/10"
-                style="border-color: var(--crt-border-subtle); color: var(--crt-ink);"
+                class="tui-cmd px-1 py-0.5 rounded-[2px] font-bold lowercase inline-flex items-center gap-1"
+                style="color: var(--crt-ink);"
               >
                 <span
-                  class="w-2.5 h-2.5 rounded-full shrink-0"
-                  style={`background: ${theme.swatch};`}
+                  class="tracking-[-0.1em] leading-none"
                   aria-hidden="true"
-                />
-                <span>{theme.shortName}</span>
+                >
+                  <span style={`color: ${theme.topBarColor};`}>▓</span>
+                  <span style={`color: ${theme.bottomBarColor};`}>█</span>
+                </span>
+                <span>{theme.shortName.toLowerCase()}</span>
               </button>
 
               <button
@@ -803,12 +812,12 @@ export default function AsciifierTerminal() {
                 onMouseEnter={() => sounds.hover()}
                 title="Fullscreen CRT Display (F)"
                 aria-label="Toggle fullscreen CRT display"
-                class="px-2 py-1 rounded border text-[10px] font-black transition-colors hover:bg-white/10"
-                style={`border-color: var(--crt-border-subtle); color: ${
+                class="tui-cmd px-1 py-0.5 rounded-[2px] font-bold lowercase"
+                style={`color: ${
                   isFullscreen ? "var(--crt-accent)" : "var(--crt-cyan)"
                 };`}
               >
-                {isFullscreen ? "EXIT ⛶" : "FULL ⛶"}
+                {isFullscreen ? "exit" : "full"}
               </button>
 
               <button
@@ -820,10 +829,10 @@ export default function AsciifierTerminal() {
                 onMouseEnter={() => sounds.hover()}
                 title="Keyboard shortcuts (?)"
                 aria-label="Open keyboard shortcuts"
-                class="px-2 py-1 rounded border text-[10px] font-black transition-colors hover:bg-white/10"
-                style="border-color: var(--crt-border-subtle); color: var(--crt-ink-muted);"
+                class="tui-cmd px-1 py-0.5 rounded-[2px] font-bold opacity-75 hover:opacity-100"
+                style="color: var(--crt-ink-muted);"
               >
-                ?
+                [?]
               </button>
             </div>
           </header>
@@ -896,10 +905,10 @@ export default function AsciifierTerminal() {
             <DitherBar variant="bottom" compact={!isSplash} />
           </div>
 
-          {/* ROW 5: Pinned Charm Keycap Help & Attribution Strip */}
-          <footer class="shrink-0 relative z-20 px-3 sm:px-6 pt-0.5 pb-2 sm:pb-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] sm:text-[11px]">
+          {/* ROW 5: Pinned Terminal Status & Attribution Strip */}
+          <footer class="shrink-0 relative z-20 px-3 sm:px-5 pt-0.5 pb-1.5 sm:pb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] sm:text-[11px]">
             <div
-              class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 opacity-70"
+              class="flex flex-wrap items-center gap-x-2 gap-y-0.5 opacity-75"
               style="color: var(--crt-ink-muted);"
             >
               <button
@@ -911,31 +920,31 @@ export default function AsciifierTerminal() {
                 class="hover:underline hover:opacity-100 font-bold"
                 style="color: var(--crt-secondary);"
               >
-                [⌘K] palette
+                [⌘K] cmd
               </button>
-              <span class="hidden sm:inline">·</span>
+              <span class="hidden sm:inline opacity-40">·</span>
               <span class="hidden sm:inline">[1-5] modes</span>
-              <span class="hidden md:inline">·</span>
-              <span class="hidden md:inline">[F] fullscreen</span>
-              <span class="md:hidden flex items-center gap-1.5">
+              <span class="hidden md:inline opacity-40">·</span>
+              <span class="hidden md:inline">[F] full</span>
+              <span class="md:hidden inline-flex items-center gap-2">
                 <button
                   type="button"
                   onClick={toggleMute}
-                  class="underline"
+                  class="hover:underline"
                 >
                   {muted ? "♪off" : "♪on"}
                 </button>
                 <button
                   type="button"
                   onClick={cycleTheme}
-                  class="underline"
+                  class="hover:underline"
                 >
                   {theme.shortName.toLowerCase()}
                 </button>
                 <button
                   type="button"
                   onClick={toggleFullscreen}
-                  class="underline"
+                  class="hover:underline"
                 >
                   {isFullscreen ? "exit" : "full"}
                 </button>
@@ -950,10 +959,10 @@ export default function AsciifierTerminal() {
                   openModalSafely(openHistoryModal);
                 }}
                 onMouseEnter={() => sounds.hover()}
-                class="opacity-75 hover:opacity-100 hover:underline font-bold transition-opacity"
+                class="opacity-70 hover:opacity-100 hover:underline font-bold transition-opacity"
                 style="color: var(--crt-ink-muted);"
               >
-                [lore]
+                lore
               </button>
               <button
                 type="button"
@@ -965,7 +974,7 @@ export default function AsciifierTerminal() {
                 class="opacity-80 hover:opacity-100 hover:underline font-bold transition-opacity"
                 style="color: var(--crt-secondary);"
               >
-                [♥ support]
+                ♥ support
               </button>
               <button
                 type="button"

@@ -39,8 +39,9 @@ const KEY_GROUPS = [
       ["⌘V / Ctrl+V", "Paste image from clipboard"],
       ["[ / ]", "Decrease / increase ASCII columns"],
       ["SPACE", "Freeze / resume Scrying Mirror"],
+      ["C", "Cycle color palette"],
       ["H", "Hide / show stage controls HUD"],
-      ["← / →", "Step gallery art or menu items"],
+      ["← / →", "Step gallery art, fonts, or menu items"],
       ["R", "Shuffle font, sample, or gallery piece"],
     ],
   },
@@ -72,8 +73,8 @@ export function TuiHelpOverlay({ open, onClose }: TuiHelpOverlayProps) {
       aria-label="Keyboard shortcuts"
     >
       <div
-        class="w-full max-w-2xl max-h-[82dvh] overflow-y-auto custom-scrollbar rounded-xl border-2 p-4 sm:p-6 font-mono space-y-4 animate-dropdown-open"
-        style="background: var(--crt-screen-bg, #0A0B0F); border-color: var(--crt-secondary, #FFB482); box-shadow: 0 0 32px var(--crt-bot-bar-glow);"
+        class="w-full max-w-2xl max-h-[82dvh] overflow-y-auto custom-scrollbar rounded-[2px] border p-4 sm:p-6 font-mono space-y-4 animate-dropdown-open"
+        style="background: var(--crt-screen-bg, #0A0B0F); border-color: var(--crt-secondary, #FFB482); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.85);"
         onClick={(e) => e.stopPropagation()}
       >
         <div

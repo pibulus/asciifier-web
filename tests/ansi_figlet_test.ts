@@ -6,8 +6,10 @@ import {
 import {
   ANSI_PALETTES,
   colorizeTextToGrid,
+  computeEmailFontPx,
   gridToBashScript,
   gridToDiscordAnsi,
+  gridToGmailHtml,
   gridToHtml,
   gridToPythonScript,
   gridToStandaloneHtml,
@@ -200,4 +202,46 @@ Deno.test("curated big-art gallery covers every category with attributed multi-l
       assertGreater(item.art.split("\n").length, 5);
     }
   }
+});
+
+Deno.test("Gmail-safe rich HTML locks spaces with NBSP, scales font size, and supports dark & light modes", () => {
+  const dragon = asciiCollection[0];
+  const grid = colorizeTextToGrid(dragon.art, "asciifier", "none");
+
+  assertEquals(computeEmailFontPx(40), 12);
+  assertEquals(computeEmailFontPx(77), 8.5);
+  assertEquals(computeEmailFontPx(130), 6);
+
+  const darkHtml = gridToGmailHtml(grid, {
+    mode: "dark",
+    title: dragon.title,
+  });
+  assertStringIncludes(darkHtml, "Courier New");
+  assertStringIncludes(darkHtml, "&#160;");
+  assertStringIncludes(darkHtml, "background-color:#0a0b0f");
+  assertStringIncludes(darkHtml, "font-size:8.5px");
+  assertStringIncludes(darkHtml, "<div><br></div>");
+
+  const lightHtml = gridToGmailHtml(grid, {
+    mode: "light",
+    title: dragon.title,
+  });
+  assertStringIncludes(lightHtml, "background:transparent");
+  assertStringIncludes(lightHtml, "color:#1e1714");
+  assertStringIncludes(lightHtml, "&#160;");
+});
+
+Deno.test("long multi-word banners auto-stack cleanly when maxCols is set", () => {
+  const single = renderFontSync("ansi-no-delay", "HAPPY BIRTHDAY PABLO NEWT", {
+    palette: "asciifier",
+  });
+  const stacked = renderFontSync("ansi-no-delay", "HAPPY BIRTHDAY PABLO NEWT", {
+    palette: "asciifier",
+    maxCols: 84,
+  });
+
+  assertEquals(Boolean(single && stacked), true);
+  assertGreater(single!.width, 120);
+  assertEquals(stacked!.width <= 96, true);
+  assertGreater(stacked!.height, single!.height);
 });

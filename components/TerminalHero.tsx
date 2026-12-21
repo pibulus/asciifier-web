@@ -1,14 +1,16 @@
 // ===================================================================
-// TERMINAL HERO - Signature ASCIIFIER CRT Splash & Interactive Menu
+// TERMINAL HERO - Signature ASCIIFIER CRT Splash & TUI Choice Menu
 // ===================================================================
 // Faithful to the iconic mockup: Doom FIGlet ASCIIFIER in peach->pink
-// vertical gradient, "QUICK. FREE. NOSTALGIC.", interactive TUI mode
-// launcher, and live "> drop a pic _ get glorious text art █" prompt.
+// vertical gradient, "QUICK. FREE. NOSTALGIC.", clean terminal choice
+// list (zero rounded button walls), inline sample links, and live
+// "> drop a pic _ get glorious text art █" prompt.
 
 import { useEffect, useState } from "preact/hooks";
 import { type CrtTheme, DOOM_HERO_LINES } from "../utils/crt-themes.ts";
 import { DEMO_SAMPLES, type DemoSampleId } from "../utils/image-processor.ts";
 import { sounds } from "../utils/sounds.ts";
+import { TuiFitArt } from "./TuiFitArt.tsx";
 
 export type TerminalMode = "image" | "mirror" | "text" | "gallery" | "arcade";
 
@@ -31,37 +33,37 @@ const LAUNCH_ITEMS: {
 }[] = [
   {
     id: "pick",
-    key: "O",
-    label: "DROP PIC",
-    desc: "convert any photo, paste clipboard, or drop onto glass",
+    key: "o",
+    label: "drop pic",
+    desc: "photo or clipboard -> ascii",
     mode: "pick",
   },
   {
     id: "mirror",
     key: "2",
-    label: "SCRYING MIRROR",
-    desc: "fill this entire CRT panel with live ASCII webcam feed",
+    label: "scrying mirror",
+    desc: "live webcam ascii feed",
     mode: "mirror",
   },
   {
     id: "text",
     key: "3",
-    label: "TEXT & ANSI",
-    desc: "42 FIGlet & TheDraw color fonts + 6-format copy studio",
+    label: "text & ansi",
+    desc: "42 figlet + bbs color fonts",
     mode: "text",
   },
   {
     id: "gallery",
     key: "4",
-    label: "MUSEUM",
-    desc: "browse curated BBS classics & recolor with ANSI palettes",
+    label: "museum",
+    desc: "curated bbs archive",
     mode: "gallery",
   },
   {
     id: "arcade",
     key: "5",
-    label: "ARCADE",
-    desc: "play Snake, Conway's Game of Life, and ASCII Tetris",
+    label: "arcade",
+    desc: "snake · life · tetris",
     mode: "arcade",
   },
 ];
@@ -121,8 +123,6 @@ export function TerminalHero({
     return () => globalThis.removeEventListener("keydown", onKey);
   }, [blocked, focusIdx, onPickFile, onSelectMode]);
 
-  const activeItem = LAUNCH_ITEMS[focusIdx] ?? LAUNCH_ITEMS[0];
-
   const triggerItem = (item: typeof LAUNCH_ITEMS[number]) => {
     sounds.click();
     if (item.mode === "pick") onPickFile();
@@ -130,23 +130,15 @@ export function TerminalHero({
   };
 
   return (
-    <div
-      class="flex-1 min-h-0 flex flex-col justify-between px-3 sm:px-8 md:px-12 py-4 sm:py-6 md:py-8 relative select-none"
-      onClick={(e) => {
-        // Clicking empty obsidian space triggers file picker only if directly on canvas backdrop
-        if (e.target === e.currentTarget) {
-          sounds.hover();
-        }
-      }}
-    >
+    <div class="flex-1 min-h-0 flex flex-col justify-between px-4 sm:px-8 md:px-12 py-4 sm:py-6 md:py-8 relative select-none overflow-y-auto custom-scrollbar">
       {/* Semantic single H1 for screen readers & SEO while visual art stays pure ASCII */}
       <h1 class="sr-only">
         ASCIIFIER — Quick, Free, Nostalgic ASCII Art Terminal
       </h1>
 
-      {/* Center Stage: Iconic Doom ASCIIFIER Wordmark + Tagline + Interactive TUI Launcher */}
-      <div class="flex-1 flex flex-col items-center justify-center gap-4 sm:gap-6 md:gap-7 py-2">
-        {/* Interactive Doom FIGlet Wordmark */}
+      {/* Center Stage: Doom Wordmark + Tagline + Classic Terminal Choice Menu */}
+      <div class="flex-1 flex flex-col items-center justify-center gap-4 sm:gap-5 py-2">
+        {/* Interactive Doom FIGlet Wordmark (Pixel-Exact Auto-Fit on Any Viewport) */}
         <button
           type="button"
           onClick={() => {
@@ -154,16 +146,20 @@ export function TerminalHero({
             setSparkTick((t) => t + 1);
           }}
           aria-label="ASCIIFIER wordmark — pulse phosphor"
-          class="group relative max-w-full overflow-hidden focus-visible:outline-none focus-visible:ring-2 rounded-lg px-2 py-1 transition-transform active:scale-[0.99] cursor-pointer"
-          style="--tw-ring-color: var(--crt-accent);"
+          class="group relative w-full max-w-3xl overflow-hidden focus-visible:outline-none py-0.5 transition-transform active:scale-[0.99] cursor-pointer"
         >
-          <pre
-            key={sparkTick}
-            aria-hidden="true"
-            class={`ascii-display font-mono font-bold text-center leading-[1.15] sm:leading-[1.18] ${
-              sparkTick > 0 ? "hero-pulse" : ""
-            }`}
-            style="font-size: clamp(0.49rem, 1.54vw, 1.18rem);"
+          <TuiFitArt
+            plain={DOOM_HERO_LINES.join("\n")}
+            fitHeight={false}
+            maxScale={1.32}
+            baseFontPx={14}
+            lineHeight={1.16}
+            padTop={4}
+            padBottom={4}
+            padX={4}
+            selectable={false}
+            preClass={sparkTick > 0 ? "hero-pulse" : ""}
+            measureKey="doom-hero"
           >
             {DOOM_HERO_LINES.map((line, rowIdx) => {
               const rowColor = theme.heroRowColors[rowIdx] ??
@@ -185,24 +181,24 @@ export function TerminalHero({
                 </span>
               );
             })}
-          </pre>
+          </TuiFitArt>
         </button>
 
         {/* Exact Mockup Tagline */}
         <p
-          class="font-mono font-bold text-center uppercase text-[11px] sm:text-sm md:text-base tracking-[0.28em] sm:tracking-[0.36em]"
+          class="font-mono font-bold text-center uppercase text-[11px] sm:text-sm md:text-base tracking-[0.26em] sm:tracking-[0.36em]"
           style="color: var(--crt-secondary, #FFB482); text-shadow: 0 0 14px var(--crt-bot-bar-glow, rgba(255, 180, 130, 0.45));"
         >
           QUICK.&nbsp;&nbsp;FREE.&nbsp;&nbsp;NOSTALGIC.
         </p>
 
-        {/* Charm / Bubbletea Interactive Mode Launcher */}
-        <div class="w-full max-w-4xl flex flex-col items-center gap-3 pt-1 sm:pt-2">
-          <div
-            class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2"
-            role="menu"
-            aria-label="Terminal workspace modes"
-          >
+        {/* Authentic Vertical Terminal Choice List (Zero Pill Soup) */}
+        <div
+          class="w-full max-w-md pt-1 font-mono"
+          role="menu"
+          aria-label="Terminal workspace modes"
+        >
+          <div class="flex flex-col gap-0.5">
             {LAUNCH_ITEMS.map((item, idx) => {
               const isSelected = idx === focusIdx;
               return (
@@ -218,60 +214,73 @@ export function TerminalHero({
                   }}
                   onFocus={() => setFocusIdx(idx)}
                   onClick={() => triggerItem(item)}
-                  class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg border font-mono text-[11px] sm:text-xs font-black tracking-wider uppercase whitespace-nowrap transition-all active:scale-95"
+                  class="w-full text-left px-2.5 py-1.5 min-h-[32px] rounded-[2px] flex items-center justify-between gap-3 text-xs sm:text-[13px] transition-colors"
                   style={isSelected
-                    ? "background: var(--crt-accent, #FF6B9D); color: #0A0B0F; border-color: var(--crt-accent, #FF6B9D); box-shadow: 0 0 18px var(--crt-top-bar-glow);"
-                    : "background: rgba(255, 255, 255, 0.03); color: var(--crt-ink, #FFF7EE); border-color: var(--crt-border-subtle);"}
+                    ? "background: var(--crt-accent, #FF6B9D); color: #0A0B0F;"
+                    : "background: transparent; color: var(--crt-ink, #FFF7EE);"}
                 >
-                  <span
-                    class="w-2.5 text-center"
-                    aria-hidden="true"
-                  >
-                    {isSelected ? "▸" : " "}
+                  <span class="flex items-center gap-2 min-w-0 font-bold">
+                    <span class="w-2.5 shrink-0 font-black" aria-hidden="true">
+                      {isSelected ? "▸" : " "}
+                    </span>
+                    <span
+                      class={isSelected
+                        ? "opacity-75 font-bold"
+                        : "opacity-45 font-normal"}
+                    >
+                      [{item.key}]
+                    </span>
+                    <span class="lowercase tracking-wide">{item.label}</span>
                   </span>
-                  <span class="opacity-70 text-[10px]">[{item.key}]</span>
-                  <span>{item.label}</span>
+
+                  <span
+                    class={`text-[10px] sm:text-[11px] truncate ${
+                      isSelected ? "opacity-80 font-bold" : "opacity-50"
+                    }`}
+                    style={isSelected
+                      ? "color: #0A0B0F;"
+                      : "color: var(--crt-ink-muted);"}
+                  >
+                    {item.desc}
+                  </span>
                 </button>
               );
             })}
           </div>
+        </div>
 
-          {/* Live single-line description for currently hovered/focused TUI item */}
-          <div
-            class="font-mono text-[11px] sm:text-xs text-center min-h-[1.25rem] transition-opacity"
-            style="color: var(--crt-ink-muted, #A99FB4);"
-          >
-            <span style="color: var(--crt-secondary, #FFB482);">∴</span>{" "}
-            {isDragging
-              ? "release image anywhere on screen to render ASCII"
-              : activeItem.desc}
-          </div>
-
-          {/* Instant 1-Click Sample Images Row (try Image->ASCII immediately) */}
-          <div class="flex flex-wrap items-center justify-center gap-1.5 pt-0.5 font-mono text-[10px] sm:text-[11px]">
-            <span
-              class="uppercase tracking-wider opacity-60 mr-1"
-              style="color: var(--crt-ink-muted);"
-            >
-              instant demo:
-            </span>
-            {DEMO_SAMPLES.map((sample) => (
-              <button
-                type="button"
+        {/* Quiet Inline Demo Samples Line (Pure Terminal Text, Zero Boxes) */}
+        <div
+          class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-[11px]"
+          style="color: var(--crt-ink-muted);"
+        >
+          <span class="opacity-65">
+            {isDragging ? "release image on glass" : "demo:"}
+          </span>
+          {!isDragging &&
+            DEMO_SAMPLES.map((sample, idx) => (
+              <span
                 key={sample.id}
-                onMouseEnter={() => sounds.hover()}
-                onClick={() => {
-                  sounds.click();
-                  onLoadSample(sample.id);
-                }}
-                title={`Render synthetic ${sample.hint} sample`}
-                class="px-2 py-0.5 rounded border font-bold tracking-wider uppercase transition-all hover:bg-white/10 active:scale-95"
-                style="border-color: var(--crt-border-subtle); color: var(--crt-cyan, #6EE7F9);"
+                class="inline-flex items-center gap-2"
               >
-                {sample.label}
-              </button>
+                <button
+                  type="button"
+                  onMouseEnter={() => sounds.hover()}
+                  onClick={() => {
+                    sounds.click();
+                    onLoadSample(sample.id);
+                  }}
+                  title={`Render synthetic ${sample.hint} sample`}
+                  class="tui-cmd px-1 py-0.5 rounded-[2px] font-bold lowercase hover:underline underline-offset-4"
+                  style="color: var(--crt-cyan, #6EE7F9);"
+                >
+                  {sample.label.toLowerCase()}
+                </button>
+                {idx < DEMO_SAMPLES.length - 1 && (
+                  <span class="opacity-30" aria-hidden="true">·</span>
+                )}
+              </span>
             ))}
-          </div>
         </div>
       </div>
 
@@ -286,7 +295,7 @@ export function TerminalHero({
             }}
             onMouseEnter={() => sounds.hover()}
             title="Open terminal command palette (⌘K or /)"
-            class="font-black hover:scale-110 transition-transform px-1 rounded"
+            class="font-black hover:scale-110 transition-transform px-1 rounded-[2px]"
             style="color: var(--crt-accent, #FF6B9D); text-shadow: 0 0 10px var(--crt-top-bar-glow);"
           >
             &gt;
@@ -346,7 +355,7 @@ export function TerminalHero({
             onOpenPalette();
           }}
           onMouseEnter={() => sounds.hover()}
-          class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold opacity-65 hover:opacity-100 transition-opacity"
+          class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold opacity-60 hover:opacity-100 transition-opacity"
           style="color: var(--crt-ink-muted);"
         >
           <span>⌘K /</span>

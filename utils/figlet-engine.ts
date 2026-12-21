@@ -481,40 +481,61 @@ export interface RenderOptions {
   palette?: PaletteId;
   border?: BorderStyleId;
   customTdf?: ParsedTdfFont | null;
+  /** Optional max character width: multi-word phrases stack cleanly onto centered lines */
+  maxCols?: number;
 }
 
-export function renderFontSync(
+function stackGridsCentered(grids: AnsiArtGrid[]): AnsiArtGrid {
+  const maxWidth = grids.reduce((m, g) => Math.max(m, g.width), 0);
+  const cells: AnsiArtGrid["cells"] = [];
+  let hasNativeColor = false;
+
+  grids.forEach((g, idx) => {
+    if (g.hasNativeColor) hasNativeColor = true;
+    const padLeft = Math.floor((maxWidth - g.width) / 2);
+    for (const row of g.cells) {
+      const padded = [
+        ...Array.from({ length: padLeft }, () => ({ char: " " })),
+        ...row,
+      ];
+      while (padded.length < maxWidth) padded.push({ char: " " });
+      cells.push(padded);
+    }
+    if (idx < grids.length - 1) {
+      cells.push(Array.from({ length: maxWidth }, () => ({ char: " " })));
+    }
+  });
+
+  const plain = cells.map((r) => r.map((c) => c.char).join("").trimEnd()).join(
+    "\n",
+  );
+  return {
+    cells,
+    plain,
+    width: maxWidth,
+    height: cells.length,
+    hasNativeColor,
+  };
+}
+
+function renderSingleLineUnbordered(
   fontId: string,
-  rawText: string,
-  options: RenderOptions = {},
+  text: string,
+  palette: PaletteId,
+  customTdf?: ParsedTdfFont | null,
 ): AnsiArtGrid | null {
-  const text = (rawText || "").slice(0, 32);
-  if (!text.trim()) {
-    return { cells: [], plain: "", width: 0, height: 0, hasNativeColor: false };
-  }
-
-  const palette = options.palette ?? "original";
-  const border = options.border ?? "none";
-
-  // Custom uploaded .TDF font
-  if (fontId === "custom-tdf" && options.customTdf) {
-    const grid = renderTdfFont(options.customTdf, text, palette);
-    return applyBorderToGrid(grid, border, palette);
+  if (fontId === "custom-tdf" && customTdf) {
+    return renderTdfFont(customTdf, text, palette);
   }
 
   const font = CURATED_FONT_MAP[fontId];
   if (!font) return null;
 
   if (font.kind === "ansi") {
-    const grid = renderNativeAnsiFont(
+    return renderNativeAnsiFont(
       font.id as NativeAnsiStyleId,
       text,
       palette,
-    );
-    return applyBorderToGrid(
-      grid,
-      border,
-      palette === "original" ? (font.defaultPalette ?? "original") : palette,
     );
   }
 
@@ -532,7 +553,81 @@ export function renderFontSync(
     ? font.defaultPalette
     : palette;
 
-  return colorizeTextToGrid(ascii, effectivePalette, border);
+  return colorizeTextToGrid(ascii, effectivePalette, "none");
+}
+
+export function renderFontSync(
+  fontId: string,
+  rawText: string,
+  options: RenderOptions = {},
+): AnsiArtGrid | null {
+  const text = (rawText || "").slice(0, 32);
+  if (!text.trim()) {
+    return { cells: [], plain: "", width: 0, height: 0, hasNativeColor: false };
+  }
+
+  const palette = options.palette ?? "original";
+  const border = options.border ?? "none";
+  const font = CURATED_FONT_MAP[fontId];
+  const borderPalette = font?.kind === "ansi" && palette === "original"
+    ? (font.defaultPalette ?? "original")
+    : palette;
+
+  const single = renderSingleLineUnbordered(
+    fontId,
+    text,
+    palette,
+    options.customTdf,
+  );
+  if (!single) return null;
+
+  // Smart multi-word stacking when a long phrase exceeds maxCols
+  if (
+    options.maxCols &&
+    single.width > options.maxCols &&
+    text.trim().includes(" ")
+  ) {
+    const words = text.trim().split(/\s+/);
+    const lineGrids: AnsiArtGrid[] = [];
+    let currentLine = words[0];
+    let currentGrid = renderSingleLineUnbordered(
+      fontId,
+      currentLine,
+      palette,
+      options.customTdf,
+    );
+
+    for (let i = 1; i < words.length; i++) {
+      const candidate = `${currentLine} ${words[i]}`;
+      const candidateGrid = renderSingleLineUnbordered(
+        fontId,
+        candidate,
+        palette,
+        options.customTdf,
+      );
+      if (candidateGrid && candidateGrid.width <= options.maxCols) {
+        currentLine = candidate;
+        currentGrid = candidateGrid;
+      } else {
+        if (currentGrid) lineGrids.push(currentGrid);
+        currentLine = words[i];
+        currentGrid = renderSingleLineUnbordered(
+          fontId,
+          currentLine,
+          palette,
+          options.customTdf,
+        );
+      }
+    }
+    if (currentGrid) lineGrids.push(currentGrid);
+
+    if (lineGrids.length > 1) {
+      const stacked = stackGridsCentered(lineGrids);
+      return applyBorderToGrid(stacked, border, borderPalette);
+    }
+  }
+
+  return applyBorderToGrid(single, border, borderPalette);
 }
 
 export async function renderFontAsync(

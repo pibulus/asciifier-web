@@ -2,10 +2,9 @@
 // TEXT FORGE VIEW - In-Panel FIGlet + TheDraw ANSI Color Studio
 // ===================================================================
 // All 42 curated fonts (6 native full-color BBS ANSI + 36 .flf FIGlet),
-// custom .TDF upload, 11 ANSI palettes, 6 borders, favorites, live
-// Test All (42) wall, Cherry MX typewriter clicks, and 6-format copy
-// — unified inside the single obsidian CRT terminal panel.
-// deno-lint-ignore-file react-no-danger -- HTML output is generated locally by ansi-engine with escaped glyphs.
+// custom .TDF upload, 11 ANSI palettes via terminal picker, 6 borders,
+// favorites, live Test All (42) wall, Cherry MX typewriter clicks,
+// and 6-format copy — compressed into pure terminal grammar.
 
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { sounds } from "../utils/sounds.ts";
@@ -13,7 +12,13 @@ import { analytics } from "../utils/analytics.ts";
 import { SimpleTypeWriter } from "../utils/simple-typewriter.js";
 import { CopyMenu } from "./CopyMenu.tsx";
 import { showToast } from "./Toast.tsx";
-import { TuiButton } from "./TuiPrimitives.tsx";
+import { TuiFitArt } from "./TuiFitArt.tsx";
+import {
+  TuiButton,
+  TuiDivider,
+  TuiSelect,
+  type TuiSelectOption,
+} from "./TuiPrimitives.tsx";
 import {
   ANSI_PALETTES,
   type AnsiArtGrid,
@@ -42,12 +47,26 @@ const FAVORITES_STORAGE_KEY = "asciifier-fav-fonts-v2";
 type BannerFx = "hexglow" | "neon" | "chroma" | "crt" | "raw";
 
 const FX_CYCLE: { id: BannerFx; label: string }[] = [
-  { id: "hexglow", label: "HEXGLOW" },
-  { id: "neon", label: "NEON" },
-  { id: "chroma", label: "CHROMA" },
-  { id: "crt", label: "CRT" },
-  { id: "raw", label: "RAW" },
+  { id: "hexglow", label: "hexglow" },
+  { id: "neon", label: "neon" },
+  { id: "chroma", label: "chroma" },
+  { id: "crt", label: "crt" },
+  { id: "raw", label: "raw" },
 ];
+
+const PALETTE_SELECT_OPTIONS: TuiSelectOption<PaletteId>[] = ANSI_PALETTES.map(
+  (p) => ({
+    value: p.id,
+    label: p.shortName.toLowerCase(),
+    ansiColors: [p.stops[0], p.stops[p.stops.length - 1] ?? p.stops[0]],
+  }),
+);
+
+const BORDER_SELECT_OPTIONS: TuiSelectOption<BorderStyleId>[] = BORDER_OPTIONS
+  .map((b) => ({
+    value: b.value,
+    label: b.name.toLowerCase(),
+  }));
 
 function getBannerFxStyle(fx: BannerFx): string {
   switch (fx) {
@@ -92,8 +111,6 @@ export function TextForgeView(
   const typewriterRef = useRef<SimpleTypeWriter | null>(null);
   const tdfInputRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [stageWidth, setStageWidth] = useState(860);
 
   const [inputText, setInputText] = useState("ASCIIFIER");
   const [selectedFont, setSelectedFont] = useState("ansi-no-delay");
@@ -160,17 +177,6 @@ export function TextForgeView(
       };
     }
   }, []);
-
-  // Track stage width so wide ANSI/FIGlet banners auto-fit cleanly on mobile & desktop
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const update = () => setStageWidth(Math.max(260, el.clientWidth - 28));
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [showTestAll]);
 
   // Lazy-load active .flf font when selected
   useEffect(() => {
@@ -267,12 +273,6 @@ export function TextForgeView(
     sounds.success();
   };
 
-  const cycleBorder = () => {
-    const idx = BORDER_OPTIONS.findIndex((b) => b.value === borderStyle);
-    const next = BORDER_OPTIONS[(idx + 1) % BORDER_OPTIONS.length];
-    setBorderStyle(next.value);
-  };
-
   const cycleFx = () => {
     const idx = FX_CYCLE.findIndex((item) => item.id === fx);
     setFx(FX_CYCLE[(idx + 1) % FX_CYCLE.length].id);
@@ -325,6 +325,13 @@ export function TextForgeView(
         e.preventDefault();
         sounds.keyTick();
         stepFont(1);
+      } else if (e.key.toLowerCase() === "c") {
+        e.preventDefault();
+        sounds.click();
+        setSelectedPalette((prev) => {
+          const idx = ANSI_PALETTES.findIndex((p) => p.id === prev);
+          return ANSI_PALETTES[(idx + 1) % ANSI_PALETTES.length].id;
+        });
       } else if (e.key.toLowerCase() === "r") {
         e.preventDefault();
         handleShuffle();
@@ -345,6 +352,7 @@ export function TextForgeView(
       palette: selectedPalette,
       border: borderStyle,
       customTdf,
+      maxCols: 84,
     });
   }, [
     inputText,
@@ -369,7 +377,7 @@ export function TextForgeView(
 
   useEffect(() => {
     onTelemetry?.(
-      `${activeFontMeta.name} [${activeFontMeta.badge}] · ${activePaletteMeta.shortName.toUpperCase()}`,
+      `${activeFontMeta.name} · ${activePaletteMeta.shortName.toLowerCase()}`,
     );
   }, [activeFontMeta.name, activePaletteMeta.shortName]);
 
@@ -398,7 +406,7 @@ export function TextForgeView(
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "") || "ascii-banner";
 
-  const activeFxLabel = FX_CYCLE.find((i) => i.id === fx)?.label ?? "HEXGLOW";
+  const activeFxLabel = FX_CYCLE.find((i) => i.id === fx)?.label ?? "hexglow";
 
   return (
     <div class="flex-1 min-h-0 flex flex-col relative">
@@ -410,143 +418,147 @@ export function TextForgeView(
         onChange={handleTdfUpload}
       />
 
-      {/* Top In-Panel Terminal Prompt Bar */}
+      {/* Row 1: Bare Terminal Input Prompt (Zero Nested Rounded Boxes) */}
       <div
-        class="shrink-0 border-b px-3 sm:px-4 py-2 flex flex-wrap items-center gap-2"
-        style="border-color: var(--crt-border-subtle); background: rgba(255, 255, 255, 0.02);"
+        class="shrink-0 border-b px-3 sm:px-5 py-1.5 flex items-center gap-2 font-mono"
+        style="border-color: var(--crt-border-subtle); background: rgba(255, 255, 255, 0.015);"
       >
-        <div
-          class="flex-1 min-w-[180px] flex items-center gap-2 px-2.5 py-1.5 rounded-lg border focus-within:border-[var(--crt-accent)] transition-colors"
-          style="background: rgba(0, 0, 0, 0.45); border-color: var(--crt-border-subtle);"
+        <span
+          class="font-black text-sm shrink-0"
+          style="color: var(--crt-accent, #FF6B9D);"
+          aria-hidden="true"
         >
-          <span
-            class="font-mono font-black text-xs sm:text-sm shrink-0"
-            style="color: var(--crt-accent, #FF6B9D);"
-            aria-hidden="true"
-          >
-            &gt;
-          </span>
-          <input
-            ref={inputRef}
-            id="ascii-text-input"
-            type="text"
-            value={inputText}
-            onInput={(e) => {
-              if (typewriterRef.current) {
-                typewriterRef.current.enabled = !sounds.isMuted();
-              }
-              setInputText((e.target as HTMLInputElement).value);
-            }}
-            placeholder="type banner phrase..."
-            maxLength={30}
-            aria-label="Banner text"
-            class="tui-bare-input flex-1 min-w-0 bg-transparent font-mono font-black text-sm sm:text-base tracking-wide focus:outline-none placeholder:opacity-40"
-            style="color: var(--crt-ink, #FFF7EE);"
-          />
-          <span
-            class="font-mono text-[10px] font-bold opacity-55 shrink-0 tabular-nums"
-            style="color: var(--crt-ink-muted);"
-          >
-            {inputText.length}/30
-          </span>
-        </div>
+          &gt;
+        </span>
+        <input
+          ref={inputRef}
+          id="ascii-text-input"
+          type="text"
+          value={inputText}
+          onInput={(e) => {
+            if (typewriterRef.current) {
+              typewriterRef.current.enabled = !sounds.isMuted();
+            }
+            setInputText((e.target as HTMLInputElement).value);
+          }}
+          placeholder="type banner text..."
+          maxLength={30}
+          aria-label="Banner text"
+          class="tui-bare-input flex-1 min-w-0 bg-transparent font-mono font-black text-sm sm:text-base tracking-wide focus:outline-none placeholder:opacity-40"
+          style="color: var(--crt-ink, #FFF7EE);"
+        />
+        <span
+          class="text-[10px] font-bold opacity-45 shrink-0 tabular-nums"
+          style="color: var(--crt-ink-muted);"
+        >
+          {inputText.length}/30
+        </span>
+      </div>
 
-        {/* Font Stepper & Drawer Trigger */}
-        <div
-          class="inline-flex items-center rounded-lg border overflow-hidden font-mono text-[11px] sm:text-xs"
-          style="border-color: var(--crt-border-subtle); background: rgba(255, 255, 255, 0.03);"
-        >
+      {/* Row 2: Compact Single-Line Font Selector & Actions */}
+      <div
+        class="shrink-0 border-b px-3 sm:px-5 py-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-mono text-[11px]"
+        style="border-color: rgba(255, 255, 255, 0.07);"
+      >
+        <div class="flex items-center gap-0.5 min-w-0">
           <button
             type="button"
             onClick={() => {
               sounds.click();
               stepFont(-1);
             }}
-            class="px-2 py-1.5 hover:bg-white/10 font-bold"
+            onMouseEnter={() => sounds.hover()}
+            class="tui-cmd px-1 min-h-[28px] inline-flex items-center font-bold opacity-75 hover:opacity-100"
             style="color: var(--crt-secondary);"
             aria-label="Previous font"
             title="Previous font (←)"
           >
             ◀
           </button>
+
           <button
             type="button"
             onClick={() => {
               sounds.click();
+              setShowTestAll(false);
               setShowFontDrawer((v) => !v);
             }}
-            class="px-2.5 py-1.5 hover:bg-white/10 font-black flex items-center gap-1.5"
-            style="color: var(--crt-ink);"
+            onMouseEnter={() => sounds.hover()}
+            class="tui-cmd inline-flex items-center gap-1.5 px-1.5 py-1 min-h-[28px] rounded-[2px] border-b transition-colors min-w-0"
+            style={showFontDrawer
+              ? "background: var(--crt-accent); color: #0A0B0F; border-color: var(--crt-accent);"
+              : "color: var(--crt-ink); border-color: var(--crt-border-subtle);"}
             title="Browse all 42 fonts"
           >
-            <span class="truncate max-w-[110px] sm:max-w-[140px]">
+            <span class="opacity-65 hidden sm:inline">font:</span>
+            <span class="font-bold truncate max-w-[120px] sm:max-w-[160px]">
               {activeFontMeta.name}
             </span>
             <span
-              class="text-[9px] px-1 py-0.5 rounded font-black"
-              style="background: rgba(255, 107, 157, 0.2); color: var(--crt-accent);"
+              class="text-[9px] font-black opacity-70 shrink-0"
+              style={showFontDrawer
+                ? "color: #0A0B0F;"
+                : "color: var(--crt-accent);"}
             >
-              {activeFontMeta.badge}
+              [{activeFontMeta.badge}]
             </span>
-            <span class="opacity-60 text-[10px]">
+            <span class="text-[9px] opacity-65 shrink-0">
               {showFontDrawer ? "▴" : "▾"}
             </span>
           </button>
+
           <button
             type="button"
             onClick={() => {
               sounds.click();
               stepFont(1);
             }}
-            class="px-2 py-1.5 hover:bg-white/10 font-bold"
+            onMouseEnter={() => sounds.hover()}
+            class="tui-cmd px-1 min-h-[28px] inline-flex items-center font-bold opacity-75 hover:opacity-100"
             style="color: var(--crt-secondary);"
             aria-label="Next font"
             title="Next font (→)"
           >
             ▶
           </button>
+
+          {selectedFont !== "custom-tdf" && (
+            <button
+              type="button"
+              onClick={() => toggleFavorite(selectedFont)}
+              onMouseEnter={() => sounds.hover()}
+              aria-label={isCurrentFav ? "Unstar font" : "Star font"}
+              title={isCurrentFav ? "Remove star" : "Star font"}
+              class="tui-cmd px-1.5 min-h-[28px] inline-flex items-center text-xs"
+              style={isCurrentFav
+                ? "color: var(--crt-secondary);"
+                : "color: var(--crt-ink-muted); opacity: 0.5;"}
+            >
+              {isCurrentFav ? "★" : "☆"}
+            </button>
+          )}
         </div>
 
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1 shrink-0">
           <TuiButton
             size="xs"
             tone="secondary"
-            hotkey="R"
             onClick={handleShuffle}
-            title="Roll a random curated font + palette (R)"
+            title="Random font + palette (R)"
           >
-            SHUFFLE
+            shuffle
           </TuiButton>
+          <TuiDivider />
           <TuiButton
             size="xs"
-            tone="accent"
             active={showTestAll}
-            hotkey="W"
             onClick={() => {
               setShowFontDrawer(false);
               setShowTestAll((v) => !v);
             }}
             title="Compare phrase across all 42 fonts (W)"
           >
-            {showTestAll ? "STAGE" : `WALL (${CURATED_FONTS.length})`}
-          </TuiButton>
-          {selectedFont !== "custom-tdf" && (
-            <TuiButton
-              size="xs"
-              active={isCurrentFav}
-              tone="secondary"
-              onClick={() => toggleFavorite(selectedFont)}
-              title={isCurrentFav ? "Remove font star" : "Star font"}
-            >
-              {isCurrentFav ? "★" : "☆"}
-            </TuiButton>
-          )}
-          <TuiButton
-            size="xs"
-            onClick={() => tdfInputRef.current?.click()}
-            title="Load a classic TheDraw .TDF ANSI font"
-          >
-            +.TDF
+            {showTestAll ? "stage" : `wall:${CURATED_FONTS.length}`}
           </TuiButton>
         </div>
       </div>
@@ -554,8 +566,8 @@ export function TextForgeView(
       {/* Collapsible In-Terminal Font Browser Drawer */}
       {showFontDrawer && !showTestAll && (
         <div
-          class="shrink-0 border-b px-3 sm:px-4 py-2.5 space-y-2 max-h-[42%] overflow-y-auto custom-scrollbar"
-          style="border-color: var(--crt-accent); background: rgba(14, 13, 22, 0.96);"
+          class="shrink-0 border-b px-3 sm:px-5 py-2 space-y-2 max-h-[46%] overflow-y-auto custom-scrollbar font-mono"
+          style="border-color: var(--crt-accent); background: rgba(12, 12, 18, 0.98);"
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1">
@@ -578,22 +590,40 @@ export function TextForgeView(
                 active={favoritesOnly}
                 onClick={() => setFavoritesOnly((v) => !v)}
               >
-                ★ ({favorites.length})
+                ★ {favorites.length}
               </TuiButton>
             </div>
-            <input
-              type="search"
-              value={fontFilter}
-              onInput={(e) =>
-                setFontFilter((e.target as HTMLInputElement).value)}
-              placeholder="filter fonts..."
-              aria-label="Filter fonts"
-              class="px-2 py-1 rounded border bg-black/50 font-mono text-xs w-36 sm:w-44 focus:outline-none"
-              style="border-color: var(--crt-border-subtle); color: var(--crt-ink);"
-            />
+
+            <div class="flex items-center gap-2">
+              <div
+                class="flex items-center gap-1 border-b px-1 py-0.5"
+                style="border-color: var(--crt-border-subtle);"
+              >
+                <span class="text-[10px] opacity-55" aria-hidden="true">/</span>
+                <input
+                  type="search"
+                  value={fontFilter}
+                  onInput={(e) =>
+                    setFontFilter((e.target as HTMLInputElement).value)}
+                  placeholder="filter fonts..."
+                  aria-label="Filter fonts"
+                  class="tui-bare-input bg-transparent font-mono text-[11px] w-28 sm:w-36 focus:outline-none placeholder:opacity-45"
+                  style="color: var(--crt-ink);"
+                />
+              </div>
+
+              <TuiButton
+                size="xs"
+                tone="cyan"
+                onClick={() => tdfInputRef.current?.click()}
+                title="Load a classic TheDraw .TDF ANSI font"
+              >
+                +.tdf
+              </TuiButton>
+            </div>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-1">
+          <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-0.5">
             {drawerFonts.map((f) => {
               const isSel = f.id === selectedFont;
               const isFav = favorites.includes(f.id);
@@ -607,16 +637,16 @@ export function TextForgeView(
                     setShowFontDrawer(false);
                   }}
                   onMouseEnter={() => sounds.hover()}
-                  class="px-2 py-1.5 rounded border font-mono text-[11px] font-bold text-left flex items-center justify-between gap-1 transition-all"
+                  class="tui-cmd px-2 py-1.5 rounded-[2px] font-mono text-[11px] font-bold text-left flex items-center justify-between gap-1 transition-colors"
                   style={isSel
-                    ? "background: var(--crt-accent); color: #0A0B0F; border-color: var(--crt-accent);"
-                    : "background: rgba(255,255,255,0.03); color: var(--crt-ink); border-color: var(--crt-border-subtle);"}
+                    ? "background: var(--crt-accent); color: #0A0B0F;"
+                    : "background: transparent; color: var(--crt-ink);"}
                 >
                   <span class="truncate">
-                    {isFav ? "★ " : ""}
+                    {isSel ? "▸ " : isFav ? "★ " : "  "}
                     {f.name}
                   </span>
-                  <span class="text-[9px] opacity-65 shrink-0">{f.badge}</span>
+                  <span class="text-[9px] opacity-55 shrink-0">{f.badge}</span>
                 </button>
               );
             })}
@@ -627,29 +657,31 @@ export function TextForgeView(
       {/* Main CRT Viewport: Focused Banner OR Live 42-Font Wall */}
       {!showTestAll
         ? (
-          <div
-            ref={stageRef}
-            class="flex-1 min-h-0 relative overflow-auto custom-scrollbar flex p-4 sm:p-6"
-          >
-            {/* Floating Zoom / FX Mini Strip */}
-            <div class="absolute top-2.5 right-3 z-10 flex items-center gap-1">
+          <div class="flex-1 min-h-0 relative flex overflow-hidden">
+            {/* Whisper-quiet top-right shader + zoom text controls (no boxes) */}
+            <div
+              class="absolute top-1.5 right-3 z-20 inline-flex items-center gap-1 font-mono text-[10px] sm:text-[11px] px-1 rounded-[2px]"
+              style="background: rgba(10, 11, 15, 0.78);"
+            >
               <TuiButton
                 size="xs"
                 tone="accent"
                 onClick={cycleFx}
                 title="Cycle banner phosphor shader"
               >
-                FX:{activeFxLabel}
+                fx:{activeFxLabel}
               </TuiButton>
+              <TuiDivider />
               <TuiButton
                 size="xs"
                 onClick={() => setZoom((z) => Math.max(50, z - 15))}
                 title="Zoom out"
+                ariaLabel="Zoom out"
               >
-                A-
+                −
               </TuiButton>
               <span
-                class="font-mono text-[10px] font-bold px-1 opacity-70 tabular-nums"
+                class="text-[10px] font-bold opacity-55 tabular-nums"
                 style="color: var(--crt-ink-muted);"
               >
                 {zoom}%
@@ -658,8 +690,9 @@ export function TextForgeView(
                 size="xs"
                 onClick={() => setZoom((z) => Math.min(200, z + 15))}
                 title="Zoom in"
+                ariaLabel="Zoom in"
               >
-                A+
+                +
               </TuiButton>
             </div>
 
@@ -674,41 +707,36 @@ export function TextForgeView(
               )
               : activeGrid
               ? (
-                <pre
-                  class="m-auto ascii-display font-mono font-bold select-text pt-6"
-                  style={`font-size: ${
-                    Math.max(
-                      4.5,
-                      Math.min(
-                        22,
-                        Math.min(
-                          17,
-                          stageWidth /
-                            Math.max(12, activeGrid.width * 0.62),
-                        ) * (zoom / 100),
-                      ),
-                    )
-                  }px; line-height: 1.18; color: #2BFF88; ${
-                    getBannerFxStyle(fx)
-                  }`}
-                  dangerouslySetInnerHTML={{ __html: activeHtml }}
+                <TuiFitArt
+                  plain={activeGrid.plain}
+                  html={activeHtml}
+                  grid={activeGrid}
+                  zoom={zoom}
+                  fitHeight
+                  maxScale={1.55}
+                  baseFontPx={15}
+                  lineHeight={1.18}
+                  padTop={34}
+                  padBottom={14}
+                  padX={16}
+                  preStyle={`color: #2BFF88; ${getBannerFxStyle(fx)}`}
+                  title={`${activeFontMeta.name} Banner`}
                 />
               )
               : (
                 <p
-                  class="m-auto font-mono text-xs sm:text-sm opacity-65 text-center"
+                  class="m-auto font-mono text-xs sm:text-sm opacity-60 text-center px-4"
                   style="color: var(--crt-ink-muted);"
                 >
-                  Type a phrase in the prompt above to fire the FIGlet + ANSI
-                  engine.
+                  type a phrase above to fire the figlet + ansi engine.
                 </p>
               )}
           </div>
         )
         : (
-          <div class="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 sm:p-4 space-y-3">
+          <div class="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 sm:p-4 space-y-2.5">
             {/* Wall Filter Bar */}
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 font-mono">
               <div class="flex flex-wrap items-center gap-1">
                 {FONT_CATEGORIES.map((cat) => (
                   <TuiButton
@@ -729,33 +757,34 @@ export function TextForgeView(
                   active={favoritesOnly}
                   onClick={() => setFavoritesOnly((v) => !v)}
                 >
-                  ★ FAVS ({favorites.length})
+                  ★ {favorites.length}
                 </TuiButton>
               </div>
               <span
-                class="font-mono text-[11px] font-bold opacity-70"
+                class="text-[10px] font-bold opacity-60"
                 style="color: var(--crt-ink-muted);"
               >
-                {loadedCount}/{CURATED_FONTS.length} fonts loaded
+                {loadedCount}/{CURATED_FONTS.length} loaded
               </span>
             </div>
 
             {drawerFonts.length === 0
               ? (
                 <div
-                  class="p-8 text-center font-mono text-xs opacity-70 border rounded-xl"
+                  class="p-6 text-center font-mono text-xs opacity-65 border rounded-[2px]"
                   style="border-color: var(--crt-border-subtle); color: var(--crt-ink-muted);"
                 >
-                  No fonts match this filter.
+                  no fonts match this filter.
                 </div>
               )
               : (
-                <div class="space-y-3">
+                <div class="space-y-2.5">
                   {drawerFonts.map((font) => {
                     const previewText = inputText.trim() || "ASCIIFIER";
                     const grid = renderFontSync(font.id, previewText, {
                       palette: selectedPalette,
                       border: borderStyle,
+                      maxCols: 84,
                     });
                     const html = grid ? gridToHtml(grid) : "";
                     const isFav = favorites.includes(font.id);
@@ -767,52 +796,44 @@ export function TextForgeView(
                     return (
                       <div
                         key={font.id}
-                        class="rounded-xl border overflow-visible transition-colors"
-                        style={`background: rgba(16, 15, 24, 0.72); border-color: ${
+                        class="rounded-[2px] border overflow-visible transition-colors"
+                        style={`background: rgba(14, 14, 20, 0.72); border-color: ${
                           isSel
                             ? "var(--crt-accent)"
                             : "var(--crt-border-subtle)"
                         };`}
                       >
                         <div
-                          class="px-3 py-2 border-b flex flex-wrap items-center justify-between gap-2"
+                          class="px-2.5 py-1.5 border-b flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]"
                           style="border-color: var(--crt-border-subtle); background: rgba(255, 255, 255, 0.02);"
                         >
-                          <div class="flex items-center gap-2 font-mono text-xs">
+                          <div class="flex items-center gap-1.5">
                             <span
-                              class="font-black"
+                              class="font-bold"
                               style="color: var(--crt-ink);"
                             >
+                              {isSel ? "▸ " : ""}
                               {font.name}
                             </span>
                             <span
-                              class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase"
-                              style="background: rgba(255, 107, 157, 0.16); color: var(--crt-accent);"
+                              class="text-[9px] font-black uppercase opacity-75"
+                              style="color: var(--crt-accent);"
                             >
-                              {font.badge}
+                              [{font.badge}]
                             </span>
-                            {isSel && (
-                              <span
-                                class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase"
-                                style="background: #2BFF88; color: #0A0B0F;"
-                              >
-                                ACTIVE
-                              </span>
-                            )}
                           </div>
 
-                          <div class="flex items-center gap-1.5">
-                            {grid && (
-                              <CopyMenu
-                                plainText={grid.plain}
-                                htmlContent={html}
-                                grid={grid}
-                                filename={cardFilename}
-                                title={font.name}
-                                compact
-                                align="right"
-                              />
-                            )}
+                          <div class="flex items-center gap-1">
+                            <TuiButton
+                              size="xs"
+                              tone="cyan"
+                              onClick={() => {
+                                setSelectedFont(font.id);
+                                setShowTestAll(false);
+                              }}
+                            >
+                              use
+                            </TuiButton>
                             {grid && (
                               <TuiButton
                                 size="xs"
@@ -824,48 +845,57 @@ export function TextForgeView(
                                     true,
                                   )}
                               >
-                                PNG
+                                png
                               </TuiButton>
                             )}
                             <TuiButton
                               size="xs"
-                              tone="cyan"
-                              onClick={() => {
-                                setSelectedFont(font.id);
-                                setShowTestAll(false);
-                              }}
-                            >
-                              USE
-                            </TuiButton>
-                            <TuiButton
-                              size="xs"
                               tone="secondary"
-                              active={isFav}
                               onClick={() => toggleFavorite(font.id)}
                               ariaLabel={`Favorite ${font.name}`}
                             >
                               {isFav ? "★" : "☆"}
                             </TuiButton>
+                            {grid && (
+                              <CopyMenu
+                                plainText={grid.plain}
+                                htmlContent={html}
+                                grid={grid}
+                                filename={cardFilename}
+                                title={font.name}
+                                compact
+                                align="right"
+                              />
+                            )}
                           </div>
                         </div>
 
-                        <div class="p-3 overflow-x-auto custom-scrollbar">
+                        <div class="overflow-hidden">
                           {grid
                             ? (
-                              <pre
-                                class="ascii-display font-mono text-[11px] sm:text-xs leading-tight font-bold"
-                                style={`color: #2BFF88; ${
+                              <TuiFitArt
+                                plain={grid.plain}
+                                html={html}
+                                grid={grid}
+                                fitHeight={false}
+                                maxScale={1}
+                                baseFontPx={12}
+                                lineHeight={1.16}
+                                padTop={10}
+                                padBottom={10}
+                                padX={12}
+                                preStyle={`color: #2BFF88; ${
                                   getBannerFxStyle(fx)
                                 }`}
-                                dangerouslySetInnerHTML={{ __html: html }}
+                                title={font.name}
                               />
                             )
                             : (
                               <div
-                                class="font-mono text-xs opacity-55 py-2"
+                                class="font-mono text-xs opacity-55 p-3"
                                 style="color: var(--crt-ink-muted);"
                               >
-                                Loading font...
+                                loading font...
                               </div>
                             )}
                         </div>
@@ -877,85 +907,69 @@ export function TextForgeView(
           </div>
         )}
 
-      {/* Bottom In-Panel Palette + Frame + Export Bar */}
+      {/* Bottom Compressed Single-Line Terminal Bar (Safe-wraps only on <=340px) */}
       <div
-        class="shrink-0 border-t px-2.5 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2"
-        style="border-color: var(--crt-border-subtle); background: rgba(12, 12, 18, 0.92);"
+        class="shrink-0 border-t px-2.5 sm:px-5 py-1.5 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1 sm:gap-2"
+        style="border-color: var(--crt-border-subtle); background: rgba(10, 11, 15, 0.94);"
       >
-        {/* Palette Swatches */}
-        <div class="flex flex-wrap items-center gap-1">
-          {ANSI_PALETTES.map((pal) => {
-            const isAct = selectedPalette === pal.id;
-            return (
-              <button
-                type="button"
-                key={pal.id}
-                onClick={() => {
-                  sounds.click();
-                  setSelectedPalette(pal.id);
-                }}
-                onMouseEnter={() => sounds.hover()}
-                title={`Switch to ${pal.name} palette`}
-                class="px-2 py-1 rounded-md border font-mono text-[10px] font-black flex items-center gap-1 transition-all active:scale-95"
-                style={isAct
-                  ? "background: var(--crt-ink); color: #0A0B0F; border-color: var(--crt-ink);"
-                  : "background: rgba(255,255,255,0.03); color: var(--crt-ink); border-color: var(--crt-border-subtle);"}
-              >
-                <span
-                  class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/40"
-                  style={`background: ${pal.swatch};`}
-                  aria-hidden="true"
-                />
-                <span>{pal.shortName}</span>
-              </button>
-            );
-          })}
+        {/* Left: Terminal Choice Pickers for Color & Box */}
+        <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+          <TuiSelect
+            label="color"
+            value={selectedPalette}
+            options={PALETTE_SELECT_OPTIONS}
+            onChange={setSelectedPalette}
+            openUp
+            hideLabelOnMobile
+            menuTitle="ANSI PALETTE"
+            title="Choose ANSI color palette (C to cycle)"
+          />
+
+          <TuiSelect
+            label="box"
+            value={borderStyle}
+            options={BORDER_SELECT_OPTIONS}
+            onChange={setBorderStyle}
+            openUp
+            menuTitle="ASCII FRAME"
+            title="Choose ASCII border frame"
+          />
         </div>
 
-        {/* Border + Export */}
-        <div class="flex flex-wrap items-center gap-1.5 ml-auto">
-          <TuiButton
-            size="xs"
-            onClick={cycleBorder}
-            title="Cycle ASCII box frame around banner"
-          >
-            BOX:{borderStyle.toUpperCase()}
-          </TuiButton>
-
-          {activeGrid && (
-            <>
-              <TuiButton
-                size="xs"
-                onClick={() =>
-                  downloadText(activeGrid.plain, activeHtml, safeFilename)}
-              >
-                TXT
-              </TuiButton>
-              <TuiButton
-                size="xs"
-                onClick={() =>
-                  downloadPNG(
-                    ".ascii-display",
-                    safeFilename,
-                    activeGrid,
-                    fx !== "raw",
-                  )}
-              >
-                PNG
-              </TuiButton>
-              <CopyMenu
-                plainText={activeGrid.plain}
-                htmlContent={activeHtml || undefined}
-                grid={activeGrid}
-                filename={safeFilename}
-                title={`${activeFontMeta.name} Banner`}
-                openUp
-                compact
-                glow={fx !== "raw"}
-              />
-            </>
-          )}
-        </div>
+        {/* Right: Export */}
+        {activeGrid && (
+          <div class="flex items-center gap-0.5 sm:gap-1 shrink-0 ml-auto">
+            <TuiButton
+              size="xs"
+              onClick={() =>
+                downloadText(activeGrid.plain, activeHtml, safeFilename)}
+            >
+              txt
+            </TuiButton>
+            <TuiButton
+              size="xs"
+              onClick={() =>
+                downloadPNG(
+                  ".ascii-display",
+                  safeFilename,
+                  activeGrid,
+                  fx !== "raw",
+                )}
+            >
+              png
+            </TuiButton>
+            <CopyMenu
+              plainText={activeGrid.plain}
+              htmlContent={activeHtml || undefined}
+              grid={activeGrid}
+              filename={safeFilename}
+              title={`${activeFontMeta.name} Banner`}
+              openUp
+              compact
+              glow={fx !== "raw"}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
