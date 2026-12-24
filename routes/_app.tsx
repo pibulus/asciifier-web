@@ -6,11 +6,18 @@ import { AboutModal } from "../islands/AboutModal.tsx";
 import { ToastContainer } from "../components/Toast.tsx";
 
 export default function App({ Component }: PageProps) {
-  // Pass env vars to client for analytics (only public keys)
-  const analyticsEnv = {
-    POSTHOG_KEY: Deno.env.get("POSTHOG_KEY"),
-    POSTHOG_HOST: Deno.env.get("POSTHOG_HOST"),
-  };
+  // Only ever expose public PostHog project capture keys ("phc_...") to the
+  // browser. Never serialize personal API keys ("phx_...") into public HTML.
+  const rawPosthogKey = Deno.env.get("POSTHOG_KEY")?.trim();
+  const publicPosthogKey = rawPosthogKey?.startsWith("phc_")
+    ? rawPosthogKey
+    : undefined;
+  const analyticsEnv = publicPosthogKey
+    ? {
+      POSTHOG_KEY: publicPosthogKey,
+      POSTHOG_HOST: Deno.env.get("POSTHOG_HOST"),
+    }
+    : {};
   const analyticsEnvScript = `globalThis.ENV = ${
     JSON.stringify(analyticsEnv).replaceAll("<", "\\u003c")
   };`;
