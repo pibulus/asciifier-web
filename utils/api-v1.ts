@@ -327,12 +327,17 @@ export function gridToSvg(
 
   const rowElements = grid.cells.map((row, rIdx) => {
     const y = (padY + fontSize + rIdx * lineH).toFixed(1);
-    // Group adjacent cells with identical fg into minimal <tspan> runs
+    // Group adjacent cells with identical fg into minimal <tspan> runs.
+    // Blank spaces inherit the previous run's fill to avoid breaking spans.
     const runs: { fg: string; text: string }[] = [];
     for (const cell of row) {
       const ch = stripXmlUnsafe(cell.char || " ");
-      const fg = safeHexColor(cell.fg, defaultInk);
       const prev = runs[runs.length - 1];
+      if (ch === " " && !cell.fg && prev) {
+        prev.text += " ";
+        continue;
+      }
+      const fg = safeHexColor(cell.fg, defaultInk);
       if (prev && prev.fg === fg) {
         prev.text += ch;
       } else {
