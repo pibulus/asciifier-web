@@ -590,6 +590,16 @@ export default function AsciifierTerminal() {
       },
     })),
     {
+      id: "lore-api",
+      label: "Open Public API Docs (/api)",
+      group: "LORE",
+      hint: "Free curl, 24-bit ANSI, JSON & GitHub README SVG endpoints",
+      keywords: "api curl svg endpoint json readme fonts docs",
+      run: () => {
+        globalThis.location.href = "/api";
+      },
+    },
+    {
       id: "lore-help",
       label: "Keyboard Shortcuts Map",
       group: "LORE",
@@ -1015,6 +1025,14 @@ export default function AsciifierTerminal() {
             </div>
 
             <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+              <a
+                href="/api"
+                onMouseEnter={() => sounds.hover()}
+                class="opacity-75 hover:opacity-100 hover:underline font-bold transition-opacity"
+                style="color: var(--crt-cyan);"
+              >
+                api
+              </a>
               <button
                 type="button"
                 onClick={() => {
