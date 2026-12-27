@@ -266,6 +266,7 @@ export function TextForgeView(
 
     setSelectedFont(nextFont.id);
     setSelectedPalette(nextPalette);
+    setReplayTick((t) => t + 1);
 
     if (!isFontLoaded(nextFont.id)) {
       setIsLoadingActiveFont(true);
@@ -742,7 +743,8 @@ export function TextForgeView(
                   preStyle={`color: #2BFF88; ${getBannerFxStyle(fx)}`}
                   title={`${activeFontMeta.name} Banner`}
                   tteEffect={tteEffect}
-                  tteTrigger={`${selectedFont}:${selectedPalette}:${borderStyle}:${replayTick}`}
+                  tteTrigger={`${selectedFont}:${selectedPalette}:${borderStyle}:${loadedVersion}:${replayTick}`}
+                  tteDurationMs={340}
                 />
               )
               : (

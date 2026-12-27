@@ -183,6 +183,7 @@ export function TerminalHero({
             measureKey="doom-hero"
             tteEffect={tteEffect}
             tteTrigger={`${theme.id}:${sparkTick}`}
+            tteDurationMs={1450}
           >
             {DOOM_HERO_LINES.map((line, rowIdx) => {
               const rowColor = theme.heroRowColors[rowIdx] ??

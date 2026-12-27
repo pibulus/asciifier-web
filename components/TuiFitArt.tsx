@@ -51,6 +51,8 @@ interface TuiFitArtProps {
   tteEffect?: TteEffectId;
   /** Key that triggers a fresh TTE reveal when changed (e.g. font/piece/replay) */
   tteTrigger?: string | number;
+  /** Override reveal duration in ms (e.g. slower on hero, snappier on font shuffle) */
+  tteDurationMs?: number;
   /** Accent highlight color for TTE beams/flashes */
   tteAccent?: string;
   /** Fallback text ink color for plain non-grid art during TTE reveal */
@@ -78,6 +80,7 @@ export function TuiFitArt({
   title,
   tteEffect = "off",
   tteTrigger,
+  tteDurationMs,
   tteAccent,
   tteFallbackColor,
   className = "",
@@ -173,32 +176,33 @@ export function TuiFitArt({
     setIsRevealing(false);
   };
 
-  // Run Canvas 2D TTE reveal when tteTrigger advances and scaled geometry is ready
+  // Run Canvas 2D TTE reveal whenever tteEffect OR tteTrigger advances
   useEffect(() => {
-    if (
-      tteTrigger === undefined ||
-      tteEffect === "off" ||
-      scaledW <= 1 ||
-      scaledH <= 1
-    ) {
+    if (tteEffect === "off") {
+      stopReveal();
+      lastTriggerRef.current = `off:${tteTrigger ?? ""}`;
       return;
     }
-    if (lastTriggerRef.current === tteTrigger) return;
+    if (tteTrigger === undefined || scaledW <= 1 || scaledH <= 1) {
+      return;
+    }
+    const triggerKey = `${tteEffect}:${tteTrigger}`;
+    if (lastTriggerRef.current === triggerKey) return;
 
     const reducedMotion = typeof globalThis.matchMedia === "function" &&
       globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reducedMotion) {
-      lastTriggerRef.current = tteTrigger;
+      lastTriggerRef.current = triggerKey;
       return;
     }
 
     const activeEffect = resolveTteEffect(tteEffect);
     if (!activeEffect) {
-      lastTriggerRef.current = tteTrigger;
+      lastTriggerRef.current = triggerKey;
       return;
     }
 
-    lastTriggerRef.current = tteTrigger;
+    lastTriggerRef.current = triggerKey;
     setIsRevealing(true);
 
     // Wait one paint so the <canvas> mounts at exact scaledW x scaledH
@@ -234,6 +238,7 @@ export function TuiFitArt({
         fontFamily,
         accentColor: accent,
         fallbackColor,
+        durationMs: tteDurationMs,
         onDone: () => {
           tteHandleRef.current = null;
           if (alive) setIsRevealing(false);
@@ -250,7 +255,7 @@ export function TuiFitArt({
       }
       setIsRevealing(false);
     };
-  }, [tteTrigger, tteEffect, scaledW > 1 && scaledH > 1]);
+  }, [tteTrigger, tteEffect, tteDurationMs, scaledW > 1 && scaledH > 1]);
 
   // Intercept manual highlight + Cmd+C so drag-selected ASCII pastes cleanly into Gmail!
   const handleNativeCopy = (e: ClipboardEvent) => {
