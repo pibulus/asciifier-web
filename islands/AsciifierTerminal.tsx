@@ -32,6 +32,12 @@ import {
 } from "../utils/dropzone-guard.ts";
 import { DEMO_SAMPLES, type DemoSampleId } from "../utils/image-processor.ts";
 import { sounds } from "../utils/sounds.ts";
+import {
+  loadSavedTteEffect,
+  saveTteEffect,
+  TTE_EFFECTS,
+  type TteEffectId,
+} from "../utils/tte-reveal.ts";
 import { easterEggs } from "../utils/easter-eggs.ts";
 import { analytics } from "../utils/analytics.ts";
 import { DitherBar } from "../components/TuiPrimitives.tsx";
@@ -120,6 +126,7 @@ export default function AsciifierTerminal() {
 
   const [themeId, setThemeId] = useState<CrtThemeId>("mockup-sunset");
   const [crtFx, setCrtFx] = useState<CrtFxTier>("subtle");
+  const [tteEffect, setTteEffect] = useState<TteEffectId>("decrypt");
   const [muted, setMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -141,8 +148,10 @@ export default function AsciifierTerminal() {
 
     const savedTheme = loadSavedCrtThemeId();
     const savedFx = loadSavedCrtFxTier();
+    const savedTte = loadSavedTteEffect();
     setThemeId(savedTheme);
     setCrtFx(savedFx);
+    setTteEffect(savedTte);
     setMuted(sounds.isMuted());
     applyCrtThemeToDocument(getCrtTheme(savedTheme));
 
@@ -176,6 +185,10 @@ export default function AsciifierTerminal() {
   useEffect(() => {
     saveCrtFxTier(crtFx);
   }, [crtFx]);
+
+  useEffect(() => {
+    saveTteEffect(tteEffect);
+  }, [tteEffect]);
 
   const pulseFlicker = useCallback(() => {
     setIsFlickering(false);
@@ -247,6 +260,14 @@ export default function AsciifierTerminal() {
     setCrtFx(next);
     showToast(`CRT Glass: ${next.toUpperCase()}`, "info");
   }, [crtFx]);
+
+  const cycleTteEffect = useCallback(() => {
+    const idx = TTE_EFFECTS.findIndex((e) => e.id === tteEffect);
+    const next = TTE_EFFECTS[(idx + 1) % TTE_EFFECTS.length];
+    sounds.toggle();
+    setTteEffect(next.id);
+    showToast(`TTE Reveal: ${next.label}`, "info");
+  }, [tteEffect]);
 
   const toggleMute = useCallback(() => {
     const nextMuted = sounds.toggleMute();
@@ -394,6 +415,9 @@ export default function AsciifierTerminal() {
       } else if (e.key.toLowerCase() === "g" && mode !== "arcade") {
         e.preventDefault();
         cycleCrtFx();
+      } else if (e.key.toLowerCase() === "e" && mode !== "arcade") {
+        e.preventDefault();
+        cycleTteEffect();
       }
     };
 
@@ -410,6 +434,7 @@ export default function AsciifierTerminal() {
     toggleMute,
     cycleTheme,
     cycleCrtFx,
+    cycleTteEffect,
   ]);
 
   // Unified drag-and-drop handlers across the whole CRT panel
@@ -534,6 +559,15 @@ export default function AsciifierTerminal() {
       shortcut: "G",
       keywords: "scanlines glitch shader glass raw",
       run: () => cycleCrtFx(),
+    },
+    {
+      id: "display-tte-fx",
+      label: `Cycle TTE Reveal (now: ${tteEffect.toUpperCase()})`,
+      group: "DISPLAY",
+      hint: "Animate art on load (Decrypt, Rain, Beams, Pour, Expand, Wave)",
+      shortcut: "E",
+      keywords: "tte animation reveal decrypt rain beams pour expand wave",
+      run: () => cycleTteEffect(),
     },
     {
       id: "display-mute",
@@ -791,6 +825,22 @@ export default function AsciifierTerminal() {
 
               <button
                 type="button"
+                onClick={cycleTteEffect}
+                onMouseEnter={() => sounds.hover()}
+                title="Cycle TTE reveal animation (E)"
+                class="tui-cmd px-1 py-0.5 rounded-[2px] font-bold lowercase opacity-85 hover:opacity-100"
+                style={`color: ${
+                  tteEffect === "off"
+                    ? "var(--crt-ink-muted)"
+                    : "var(--crt-cyan)"
+                };`}
+              >
+                tte:{TTE_EFFECTS.find((t) => t.id === tteEffect)?.shortName ??
+                  tteEffect}
+              </button>
+
+              <button
+                type="button"
                 onClick={cycleTheme}
                 onMouseEnter={() => sounds.hover()}
                 title={`Chassis theme: ${theme.name} — click or press T to switch`}
@@ -851,6 +901,7 @@ export default function AsciifierTerminal() {
             {mode === "image" && !hasImageAsset && (
               <TerminalHero
                 theme={theme}
+                tteEffect={tteEffect}
                 isDragging={isDragging}
                 blocked={overlayBlocked}
                 onPickFile={openFilePicker}
@@ -865,6 +916,7 @@ export default function AsciifierTerminal() {
                 file={imageFile}
                 sampleId={sampleId}
                 isFullscreen={isFullscreen}
+                tteEffect={tteEffect}
                 blocked={overlayBlocked}
                 onPickFile={openFilePicker}
                 onLoadSample={loadSample}
@@ -886,6 +938,7 @@ export default function AsciifierTerminal() {
 
             {mode === "text" && (
               <TextForgeView
+                tteEffect={tteEffect}
                 blocked={overlayBlocked}
                 onTelemetry={setTelemetry}
               />
@@ -893,6 +946,7 @@ export default function AsciifierTerminal() {
 
             {mode === "gallery" && (
               <MuseumGalleryView
+                tteEffect={tteEffect}
                 blocked={overlayBlocked}
                 onTelemetry={setTelemetry}
               />
@@ -934,6 +988,14 @@ export default function AsciifierTerminal() {
                   class="hover:underline"
                 >
                   {muted ? "♪off" : "♪on"}
+                </button>
+                <button
+                  type="button"
+                  onClick={cycleTteEffect}
+                  class="hover:underline"
+                >
+                  tte:{TTE_EFFECTS.find((t) => t.id === tteEffect)?.shortName ??
+                    tteEffect}
                 </button>
                 <button
                   type="button"

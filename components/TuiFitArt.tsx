@@ -12,6 +12,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { type AnsiArtGrid, gridToGmailHtml } from "../utils/ansi-engine.ts";
 import { htmlOrTextToGrid } from "../utils/exportUtils.ts";
 import { sounds } from "../utils/sounds.ts";
+import {
+  resolveTteEffect,
+  runTteReveal,
+  type TteEffectId,
+  type TteHandle,
+} from "../utils/tte-reveal.ts";
 import { showToast } from "./Toast.tsx";
 
 interface TuiFitArtProps {
@@ -41,6 +47,14 @@ interface TuiFitArtProps {
   measureKey?: string;
   /** Optional title for aria-label & rich copy */
   title?: string;
+  /** Optional TTE Canvas reveal effect (default "off") */
+  tteEffect?: TteEffectId;
+  /** Key that triggers a fresh TTE reveal when changed (e.g. font/piece/replay) */
+  tteTrigger?: string | number;
+  /** Accent highlight color for TTE beams/flashes */
+  tteAccent?: string;
+  /** Fallback text ink color for plain non-grid art during TTE reveal */
+  tteFallbackColor?: string;
   className?: string;
 }
 
@@ -62,13 +76,21 @@ export function TuiFitArt({
   padX = 16,
   measureKey,
   title,
+  tteEffect = "off",
+  tteTrigger,
+  tteAccent,
+  tteFallbackColor,
   className = "",
 }: TuiFitArtProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const tteHandleRef = useRef<TteHandle | null>(null);
+  const lastTriggerRef = useRef<string | number | undefined>(undefined);
 
   const [containerBox, setContainerBox] = useState({ w: 0, h: 0 });
   const [naturalBox, setNaturalBox] = useState({ w: 0, h: 0 });
+  const [isRevealing, setIsRevealing] = useState(false);
 
   const contentKey = measureKey ??
     `${grid?.width ?? 0}x${grid?.height ?? 0}:${plain.length}:${
@@ -143,6 +165,93 @@ export function TuiFitArt({
   const scaledW = Math.ceil(natW * finalScale);
   const scaledH = Math.ceil(natH * finalScale);
 
+  const stopReveal = () => {
+    if (tteHandleRef.current) {
+      tteHandleRef.current.cancel();
+      tteHandleRef.current = null;
+    }
+    setIsRevealing(false);
+  };
+
+  // Run Canvas 2D TTE reveal when tteTrigger advances and scaled geometry is ready
+  useEffect(() => {
+    if (
+      tteTrigger === undefined ||
+      tteEffect === "off" ||
+      scaledW <= 1 ||
+      scaledH <= 1
+    ) {
+      return;
+    }
+    if (lastTriggerRef.current === tteTrigger) return;
+
+    const reducedMotion = typeof globalThis.matchMedia === "function" &&
+      globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      lastTriggerRef.current = tteTrigger;
+      return;
+    }
+
+    const activeEffect = resolveTteEffect(tteEffect);
+    if (!activeEffect) {
+      lastTriggerRef.current = tteTrigger;
+      return;
+    }
+
+    lastTriggerRef.current = tteTrigger;
+    setIsRevealing(true);
+
+    // Wait one paint so the <canvas> mounts at exact scaledW x scaledH
+    let alive = true;
+    const startRaf = requestAnimationFrame(() => {
+      if (!alive) return;
+      const canvas = canvasRef.current;
+      if (!canvas) {
+        setIsRevealing(false);
+        return;
+      }
+
+      const preEl = preRef.current;
+      const computedPre = preEl ? globalThis.getComputedStyle(preEl) : null;
+      const rootStyle = typeof document !== "undefined"
+        ? globalThis.getComputedStyle(document.documentElement)
+        : null;
+      const accent = tteAccent ||
+        rootStyle?.getPropertyValue("--crt-accent").trim() ||
+        "#FF6B9D";
+      const fallbackColor = tteFallbackColor ||
+        computedPre?.color ||
+        "#2BFF88";
+      const fontFamily = computedPre?.fontFamily ||
+        "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+      tteHandleRef.current?.cancel();
+      tteHandleRef.current = runTteReveal(canvas, grid, plain, {
+        effect: activeEffect,
+        width: scaledW,
+        height: scaledH,
+        fontSizePx: baseFontPx * finalScale,
+        fontFamily,
+        accentColor: accent,
+        fallbackColor,
+        onDone: () => {
+          tteHandleRef.current = null;
+          if (alive) setIsRevealing(false);
+        },
+      });
+    });
+
+    return () => {
+      alive = false;
+      cancelAnimationFrame(startRaf);
+      if (tteHandleRef.current) {
+        tteHandleRef.current.cancel();
+        tteHandleRef.current = null;
+      }
+      setIsRevealing(false);
+    };
+  }, [tteTrigger, tteEffect, scaledW > 1 && scaledH > 1]);
+
   // Intercept manual highlight + Cmd+C so drag-selected ASCII pastes cleanly into Gmail!
   const handleNativeCopy = (e: ClipboardEvent) => {
     if (!selectable) return;
@@ -172,6 +281,7 @@ export function TuiFitArt({
   return (
     <div
       ref={containerRef}
+      onPointerDown={isRevealing ? stopReveal : undefined}
       class={`w-full ${
         fitHeight ? "h-full overflow-auto custom-scrollbar" : "overflow-hidden"
       } flex ${className}`}
@@ -191,7 +301,9 @@ export function TuiFitArt({
               class={`ascii-display font-mono font-bold ${
                 selectable ? "select-text" : "select-none"
               } ${preClass}`}
-              style={`position: absolute; top: 0; left: 0; margin: 0; width: max-content; font-size: ${baseFontPx}px; line-height: ${lineHeight}; transform: scale(${finalScale}); transform-origin: top left; ${preStyle}`}
+              style={`position: absolute; top: 0; left: 0; margin: 0; width: max-content; font-size: ${baseFontPx}px; line-height: ${lineHeight}; transform: scale(${finalScale}); transform-origin: top left; ${
+                isRevealing ? "visibility: hidden;" : ""
+              } ${preStyle}`}
             >
               {children}
             </pre>
@@ -204,7 +316,9 @@ export function TuiFitArt({
               class={`ascii-display font-mono font-bold ${
                 selectable ? "select-text" : "select-none"
               } ${preClass}`}
-              style={`position: absolute; top: 0; left: 0; margin: 0; width: max-content; font-size: ${baseFontPx}px; line-height: ${lineHeight}; transform: scale(${finalScale}); transform-origin: top left; ${preStyle}`}
+              style={`position: absolute; top: 0; left: 0; margin: 0; width: max-content; font-size: ${baseFontPx}px; line-height: ${lineHeight}; transform: scale(${finalScale}); transform-origin: top left; ${
+                isRevealing ? "visibility: hidden;" : ""
+              } ${preStyle}`}
               dangerouslySetInnerHTML={{ __html: html }}
             />
           )
@@ -215,11 +329,21 @@ export function TuiFitArt({
               class={`ascii-display font-mono font-bold ${
                 selectable ? "select-text" : "select-none"
               } ${preClass}`}
-              style={`position: absolute; top: 0; left: 0; margin: 0; width: max-content; font-size: ${baseFontPx}px; line-height: ${lineHeight}; transform: scale(${finalScale}); transform-origin: top left; ${preStyle}`}
+              style={`position: absolute; top: 0; left: 0; margin: 0; width: max-content; font-size: ${baseFontPx}px; line-height: ${lineHeight}; transform: scale(${finalScale}); transform-origin: top left; ${
+                isRevealing ? "visibility: hidden;" : ""
+              } ${preStyle}`}
             >
               {plain}
             </pre>
           )}
+        {isRevealing && (
+          <canvas
+            ref={canvasRef}
+            aria-hidden="true"
+            class="pointer-events-none"
+            style={`position: absolute; top: 0; left: 0; width: ${scaledW}px; height: ${scaledH}px;`}
+          />
+        )}
       </div>
     </div>
   );

@@ -23,6 +23,7 @@ import {
 import { downloadPNG, downloadText } from "../utils/exportUtils.ts";
 import { CopyMenu } from "./CopyMenu.tsx";
 import { TuiFitArt } from "./TuiFitArt.tsx";
+import { type TteEffectId } from "../utils/tte-reveal.ts";
 import {
   TuiButton,
   TuiDivider,
@@ -46,12 +47,13 @@ const PALETTE_SELECT_OPTIONS: TuiSelectOption<PaletteId>[] = ANSI_PALETTES.map(
 );
 
 interface MuseumGalleryViewProps {
+  tteEffect?: TteEffectId;
   blocked?: boolean;
   onTelemetry?: (text: string) => void;
 }
 
 export function MuseumGalleryView(
-  { blocked = false, onTelemetry }: MuseumGalleryViewProps,
+  { tteEffect = "off", blocked = false, onTelemetry }: MuseumGalleryViewProps,
 ) {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -64,6 +66,7 @@ export function MuseumGalleryView(
   // Start open on desktop split-pane, collapsed on mobile so artwork owns the glass
   const [showIndex, setShowIndex] = useState(false);
   const [zoom, setZoom] = useState(100);
+  const [replayTick, setReplayTick] = useState(0);
 
   useEffect(() => {
     analytics.init();
@@ -356,6 +359,23 @@ export function MuseumGalleryView(
             class="absolute top-1.5 right-3 z-20 inline-flex items-center gap-0.5 font-mono text-[10px] px-1 rounded-[2px]"
             style="background: rgba(10, 11, 15, 0.78);"
           >
+            {tteEffect !== "off" && (
+              <>
+                <TuiButton
+                  size="xs"
+                  tone="cyan"
+                  onClick={() => {
+                    sounds.click();
+                    setReplayTick((t) => t + 1);
+                  }}
+                  title="Replay TTE reveal"
+                  ariaLabel="Replay TTE reveal"
+                >
+                  ↻
+                </TuiButton>
+                <TuiDivider />
+              </>
+            )}
             <TuiButton
               size="xs"
               onClick={() => setZoom((z) => Math.max(50, z - 15))}
@@ -396,6 +416,8 @@ export function MuseumGalleryView(
                 padX={16}
                 preStyle="color: var(--crt-ink); text-shadow: 0 0 8px var(--crt-accent-soft);"
                 title={currentItem.title}
+                tteEffect={tteEffect}
+                tteTrigger={`${currentItem.id}:${selectedPalette}:${replayTick}`}
               />
             )
             : (

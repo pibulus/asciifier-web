@@ -6,16 +6,19 @@
 // list (zero rounded button walls), inline sample links, and live
 // "> drop a pic _ get glorious text art █" prompt.
 
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
+import { type AnsiArtGrid } from "../utils/ansi-engine.ts";
 import { type CrtTheme, DOOM_HERO_LINES } from "../utils/crt-themes.ts";
 import { DEMO_SAMPLES, type DemoSampleId } from "../utils/image-processor.ts";
 import { sounds } from "../utils/sounds.ts";
+import { type TteEffectId } from "../utils/tte-reveal.ts";
 import { TuiFitArt } from "./TuiFitArt.tsx";
 
 export type TerminalMode = "image" | "mirror" | "text" | "gallery" | "arcade";
 
 interface TerminalHeroProps {
   theme: CrtTheme;
+  tteEffect?: TteEffectId;
   isDragging: boolean;
   blocked?: boolean;
   onPickFile: () => void;
@@ -70,6 +73,7 @@ const LAUNCH_ITEMS: {
 
 export function TerminalHero({
   theme,
+  tteEffect = "off",
   isDragging,
   blocked = false,
   onPickFile,
@@ -80,6 +84,22 @@ export function TerminalHero({
   const [focusIdx, setFocusIdx] = useState(0);
   const [hoveredRow, setHoveredRow] = useState<number | null>(null);
   const [sparkTick, setSparkTick] = useState(0);
+
+  const heroGrid: AnsiArtGrid = useMemo(() => {
+    const width = Math.max(...DOOM_HERO_LINES.map((l) => l.length));
+    const cells = DOOM_HERO_LINES.map((line, r) => {
+      const fg = theme.heroRowColors[r] ??
+        theme.heroRowColors[theme.heroRowColors.length - 1] ?? "#FF6B9D";
+      return Array.from(line.padEnd(width, " ")).map((char) => ({ char, fg }));
+    });
+    return {
+      cells,
+      plain: DOOM_HERO_LINES.join("\n"),
+      width,
+      height: DOOM_HERO_LINES.length,
+      hasNativeColor: true,
+    };
+  }, [theme.heroRowColors]);
 
   // Keyboard arrow navigation for the hero TUI menu
   useEffect(() => {
@@ -150,6 +170,7 @@ export function TerminalHero({
         >
           <TuiFitArt
             plain={DOOM_HERO_LINES.join("\n")}
+            grid={heroGrid}
             fitHeight={false}
             maxScale={1.32}
             baseFontPx={14}
@@ -160,6 +181,8 @@ export function TerminalHero({
             selectable={false}
             preClass={sparkTick > 0 ? "hero-pulse" : ""}
             measureKey="doom-hero"
+            tteEffect={tteEffect}
+            tteTrigger={`${theme.id}:${sparkTick}`}
           >
             {DOOM_HERO_LINES.map((line, rowIdx) => {
               const rowColor = theme.heroRowColors[rowIdx] ??

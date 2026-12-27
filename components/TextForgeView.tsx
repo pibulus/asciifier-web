@@ -13,6 +13,7 @@ import { SimpleTypeWriter } from "../utils/simple-typewriter.js";
 import { CopyMenu } from "./CopyMenu.tsx";
 import { showToast } from "./Toast.tsx";
 import { TuiFitArt } from "./TuiFitArt.tsx";
+import { type TteEffectId } from "../utils/tte-reveal.ts";
 import {
   TuiButton,
   TuiDivider,
@@ -101,12 +102,13 @@ function loadSavedFavorites(): string[] {
 }
 
 interface TextForgeViewProps {
+  tteEffect?: TteEffectId;
   blocked?: boolean;
   onTelemetry?: (text: string) => void;
 }
 
 export function TextForgeView(
-  { blocked = false, onTelemetry }: TextForgeViewProps,
+  { tteEffect = "off", blocked = false, onTelemetry }: TextForgeViewProps,
 ) {
   const typewriterRef = useRef<SimpleTypeWriter | null>(null);
   const tdfInputRef = useRef<HTMLInputElement>(null);
@@ -119,6 +121,7 @@ export function TextForgeView(
   );
   const [borderStyle, setBorderStyle] = useState<BorderStyleId>("none");
   const [customTdf, setCustomTdf] = useState<ParsedTdfFont | null>(null);
+  const [replayTick, setReplayTick] = useState(0);
 
   const [showTestAll, setShowTestAll] = useState(false);
   const [showFontDrawer, setShowFontDrawer] = useState(false);
@@ -663,6 +666,23 @@ export function TextForgeView(
               class="absolute top-1.5 right-3 z-20 inline-flex items-center gap-1 font-mono text-[10px] sm:text-[11px] px-1 rounded-[2px]"
               style="background: rgba(10, 11, 15, 0.78);"
             >
+              {tteEffect !== "off" && (
+                <>
+                  <TuiButton
+                    size="xs"
+                    tone="cyan"
+                    onClick={() => {
+                      sounds.click();
+                      setReplayTick((t) => t + 1);
+                    }}
+                    title="Replay TTE reveal"
+                    ariaLabel="Replay TTE reveal"
+                  >
+                    ↻
+                  </TuiButton>
+                  <TuiDivider />
+                </>
+              )}
               <TuiButton
                 size="xs"
                 tone="accent"
@@ -721,6 +741,8 @@ export function TextForgeView(
                   padX={16}
                   preStyle={`color: #2BFF88; ${getBannerFxStyle(fx)}`}
                   title={`${activeFontMeta.name} Banner`}
+                  tteEffect={tteEffect}
+                  tteTrigger={`${selectedFont}:${selectedPalette}:${borderStyle}:${replayTick}`}
                 />
               )
               : (

@@ -28,6 +28,7 @@ const KEY_GROUPS = [
       ["F", "Toggle Fullscreen CRT"],
       ["T", "Cycle chassis theme"],
       ["G", "Cycle CRT shader (Subtle/Heavy/Raw)"],
+      ["E", "Cycle TTE reveal animation"],
       ["M", "Mute / unmute synth audio"],
       ["?", "Toggle this keymap"],
       ["ESC", "Close overlay / exit fullscreen"],

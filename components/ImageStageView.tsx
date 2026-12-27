@@ -22,6 +22,7 @@ import { easterEggs } from "../utils/easter-eggs.ts";
 import { showToast } from "./Toast.tsx";
 import { CopyMenu } from "./CopyMenu.tsx";
 import { TuiFitArt } from "./TuiFitArt.tsx";
+import { type TteEffectId } from "../utils/tte-reveal.ts";
 import {
   TuiAsciiSlider,
   TuiButton,
@@ -60,6 +61,7 @@ interface ImageStageViewProps {
   file: File | null;
   sampleId: DemoSampleId | null;
   isFullscreen: boolean;
+  tteEffect?: TteEffectId;
   blocked?: boolean;
   onPickFile: () => void;
   onLoadSample: (id: DemoSampleId) => void;
@@ -71,6 +73,7 @@ interface ImageStageViewProps {
 export function ImageStageView({
   file,
   sampleId,
+  tteEffect = "off",
   blocked = false,
   onPickFile,
   onLoadSample,
@@ -93,6 +96,7 @@ export function ImageStageView({
   const [isProcessing, setIsProcessing] = useState(false);
   const [grid, setGrid] = useState<AnsiArtGrid | null>(null);
   const [sourceLabel, setSourceLabel] = useState("image");
+  const [replayTick, setReplayTick] = useState(0);
 
   if (!processorRef.current && typeof document !== "undefined") {
     processorRef.current = new ImageProcessor();
@@ -294,6 +298,23 @@ export function ImageStageView({
               home
             </TuiButton>
             <TuiDivider />
+            {tteEffect !== "off" && (
+              <>
+                <TuiButton
+                  size="xs"
+                  tone="cyan"
+                  onClick={() => {
+                    sounds.click();
+                    setReplayTick((t) => t + 1);
+                  }}
+                  title="Replay TTE reveal"
+                  ariaLabel="Replay TTE reveal"
+                >
+                  ↻
+                </TuiButton>
+                <TuiDivider />
+              </>
+            )}
             <TuiButton
               size="xs"
               tone={fitMode ? "cyan" : "ghost"}
@@ -357,6 +378,8 @@ export function ImageStageView({
                 ? "color: var(--crt-ink, #FFF7EE); text-shadow: 0 0 6px var(--crt-accent-soft);"
                 : "color: var(--crt-accent, #FF6B9D); text-shadow: 0 0 8px var(--crt-top-bar-glow);"}
               title={sourceLabel}
+              tteEffect={tteEffect}
+              tteTrigger={`${sourceLabel}:${style}:${colorMode}:${replayTick}`}
             />
           )}
       </div>
