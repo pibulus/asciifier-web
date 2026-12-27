@@ -8,6 +8,9 @@ import * as $_app from "./routes/_app.tsx";
 import * as $_middleware from "./routes/_middleware.ts";
 import * as $api_enhanced_figlet from "./routes/api/enhanced-figlet.ts";
 import * as $api_random_ascii_art from "./routes/api/random-ascii-art.ts";
+import * as $api_v1_art from "./routes/api/v1/art.ts";
+import * as $api_v1_fonts from "./routes/api/v1/fonts.ts";
+import * as $api_v1_text from "./routes/api/v1/text.ts";
 import * as $index from "./routes/index.tsx";
 import * as $thanks from "./routes/thanks.tsx";
 import * as $AboutModal from "./islands/AboutModal.tsx";
@@ -25,6 +28,9 @@ const manifest = {
     "./routes/_middleware.ts": $_middleware,
     "./routes/api/enhanced-figlet.ts": $api_enhanced_figlet,
     "./routes/api/random-ascii-art.ts": $api_random_ascii_art,
+    "./routes/api/v1/art.ts": $api_v1_art,
+    "./routes/api/v1/fonts.ts": $api_v1_fonts,
+    "./routes/api/v1/text.ts": $api_v1_text,
     "./routes/index.tsx": $index,
     "./routes/thanks.tsx": $thanks,
   },

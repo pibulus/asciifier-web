@@ -9,7 +9,7 @@ const BOT_EXEMPT_PATH_RE =
   /^\/(?:robots\.txt|sitemap\.xml|\.well-known\/|api\/.*\/webhook(?:\/|$))/i;
 
 const NOINDEX_PATH_RE =
-  /^\/(?:api(?:\/|$)|version\.json$|thanks(?:\/|$)|u(?:\/|$)|passport(?:\/|$))/i;
+  /^\/(?:api\/.+|version\.json$|thanks(?:\/|$)|u(?:\/|$)|passport(?:\/|$))/i;
 
 const GOOD_BOT_RE =
   /googlebot|google-inspectiontool|storebot-google|bingbot|msnbot|applebot(?!-extended)|duckduckbot|kagi|teclis|marginalia|qwant|mojeek|seznam|naver|yeti|brave|yandexbot|facebookexternalhit|facebot|meta-externalfetcher|twitterbot|discordbot|slackbot|telegrambot|whatsapp|linkedinbot|pinterest|redditbot|bluesky|cardyb|mastodon|pleroma|misskey|signal|embedly|iframely|oembed|skypeuripreview|snapchat|bingpreview|vkshare|oai-searchbot|chatgpt-user|perplexitybot|perplexity-user|claude-searchbot|claude-user|duckassistbot|mistralai-user|indexnow|chrome-lighthouse|pagespeed|playwright|curl|square|stripe/i;
